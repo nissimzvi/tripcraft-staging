@@ -319,7 +319,7 @@
   }
   function wikiImage(lang, q) {
     var key = lang + '|' + q; if (imgCache[key] !== undefined) return Promise.resolve(imgCache[key]);
-    var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=900&pilicense=free&gsrsearch=' + encodeURIComponent(q);
+    var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=400&pilicense=free&gsrsearch=' + encodeURIComponent(q);
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var pages = (j && j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
       pages.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
@@ -330,12 +330,33 @@
     }).catch(function () { return ''; });
   }
   function photoFor(day) {
+    if (day && day.photo) return Promise.resolve(day.photo);          // saved with the trip -> instant
     var qs = photoQueries(day);
-    return qs.reduce(function (p, q) { return p.then(function (v) { return v || wikiImage(q[0], q[1]); }); }, Promise.resolve(''));
+    // all candidate searches at once; the best-ranked hit wins
+    return Promise.all(qs.map(function (q) { return wikiImage(q[0], q[1]); })).then(function (vals) {
+      var v = vals.find(function (x) { return !!x; }) || '';
+      if (v && day) { day.photo = v; photoDirty = true; schedulePhotoSave(); }
+      return v;
+    });
   }
+  var photoDirty = false, photoSaveTimer = 0;
+  function schedulePhotoSave() {
+    clearTimeout(photoSaveTimer);
+    photoSaveTimer = setTimeout(function () {
+      if (!photoDirty || !me() || typeof window.tcSaveCurrentTrip !== 'function') return;
+      var d = draft(); if (!d || !d.tripId || !(d.status === 'ready' || /save/.test(String(d.buildStatus || '')))) return;
+      photoDirty = false; try { window.tcSaveCurrentTrip(false); } catch (e) {}
+    }, 2500);
+  }
+  function sized(src, w) { return String(src).replace(/\/(\d+)px-/, '/' + w + 'px-'); }
+  (function preconnect() {
+    ['https://en.wikipedia.org', 'https://he.wikipedia.org', 'https://upload.wikimedia.org'].forEach(function (h) {
+      var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.appendChild(l);
+    });
+  })();
   function setPhoto(el, val, big) {
     if (!el || !val) return;
-    var parts = val.split('|'), src = parts[0], link = parts[1], title = parts[2] || '';
+    var parts = val.split('|'), src = big ? sized(parts[0], 800) : parts[0], link = parts[1], title = parts[2] || '';
     el.style.setProperty('background', 'linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55)),url("' + src.replace(/"/g, '%22') + '") center/cover no-repeat', 'important');
     el.classList.add('tcn-photo');
     if (!el.querySelector('.tcn-credit')) el.insertAdjacentHTML('beforeend', '<a class="tcn-credit" target="_blank" rel="noopener" href="' + esc(link) + '" title="' + esc(title) + '">' + t('תמונה: ויקיפדיה', 'Photo: Wikipedia') + '</a>');
