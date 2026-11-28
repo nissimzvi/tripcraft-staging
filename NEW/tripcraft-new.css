@@ -316,3 +316,16 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
 #mainApp section.panel > p.how-lead,#mainApp section.panel > .how-highlight,#mainApp section.panel > p.how-highlight{color:var(--tcn-ink)!important}
 #tcAccountBody > h3,#tcAccountBody > h2{color:#fff!important;font-family:var(--tcn-display)!important;font-weight:400!important;font-size:1.6rem!important}
 #tcAccountBody > p{color:rgba(238,244,250,.9)!important}
+
+/* ---------- V208: wizard buttons on their own white card (mobile + desktop) ---------- */
+#planner .planner-actions{background:#fffdf9!important;border:1px solid #e7dcc9!important;border-radius:22px!important;
+  padding:12px!important;gap:12px!important;margin:16px 0 4px!important;box-shadow:0 14px 30px rgba(2,12,24,.28)!important;
+  display:flex!important;align-items:center;position:static!important}
+#planner .planner-actions .btn{margin:0!important;flex:1 1 0;min-height:50px}
+#planner .planner-actions #plannerNext,#planner .planner-actions #plannerBuild{flex:2 1 0}
+#planner .planner-actions #plannerPrev,#planner .planner-actions .btn.soft{background:#fff!important;color:var(--tcn-sea)!important;border:1.5px solid #9fc1e6!important}
+#planner .planner-actions #plannerNext{background:var(--tcn-sea)!important;color:#fff!important}
+@media (max-width:640px){
+  #planner .planner-actions{padding:10px!important;gap:10px!important;border-radius:20px!important;margin:14px 2px 4px!important}
+  #planner .planner-actions .btn{min-height:52px;font-size:1.02rem}
+}
