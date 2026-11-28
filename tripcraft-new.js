@@ -304,97 +304,122 @@
     new MutationObserver(function () { clearTimeout(flagTimer); flagTimer = setTimeout(function () { flagsToImages(document.body); }, 120); }).observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true });
   }
 
-  /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
-  var IMG_KEY = 'tcn_dayimg_v8', PHOTO_V = 'v8:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
-  var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|חני|חניון|parking|garage|תחנת|station|תדלוק|קניות במכולת|supermarket|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
+  /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ----------
+   * V212: a photo is accepted only from an article that has map coordinates (a real place – never a person,
+   * a battle, a list or an Olympics page) and lies within 200 km of where the traveller sleeps that day.
+   * Exact titles of all the day's places + towns go in ONE request per language; searches run alongside. */
+  var IMG_KEY = 'tcn_dayimg_v9', PHOTO_V = 'v9:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|חני|חניון|parking|garage|תחנת|station|תדלוק|קניות|קניון|מכולת|supermarket|shopping|mall|outlet|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|החזרת|מנוחה|rest/i;
+  var GENERIC_RE = /^(altstadt|centro storico|historic cent|piazza|piazzale|ponte|campo|via|corso|chiesa|duomo|cattedrale|cathedral|castello|castle|museo|museum|old town|main square|market|mercato|beach|spiaggia|port|porto|harbou?r|church|square|plaza|park|parco|giardin|garden|palazzo|town hall|basilica|monastery|abbazia|fontana|fountain|lungomare|marina|centro|center|centre|area di|כיכר|הכיכר|פיאצה|גשר|קתדרל|כנסיי|מוזיאון|העיר העתיקה|מרכז|שוק|חוף|נמל|פארק|טיילת|רחוב|ארמון|מבצר|טירה|מנזר)/i;
+  var BAD_TITLE_RE = /disambiguation|פירושונים|^list of|^רשימת|^lists? |battle of|^קרב |olympic|אולימפי/i;
   function words(t) { return String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); }
-  function photoQueries(day, prev) {
-    var stops = (day && day.stops) || [], pick = stops.filter(function (s) { return !SKIP_RE.test((s.name || '') + ' ' + (s.place || '')); });
-    // the place named in the day title wins (e.g. "אגמי פוזינה…" -> the Fusine lakes stop)
-    var titleWords = String(day.title || '').split(/[\s,·–\-]+/).filter(function (w) { return w.length > 2; });
-    pick.sort(function (a, b) {
-      var sc = function (x) { var txt = (x.name || '') + ' ' + (x.place || ''); return titleWords.filter(function (w) { return txt.indexOf(w) >= 0; }).length; };
-      return sc(b) - sc(a);
-    });
-    var s = pick[0], q = [];
-    var heOrEn = function (x) { return /[֐-׿]/.test(x) ? 'he' : 'en'; };
-    if (!s) { // travel / airport day: the town where the trip was, never a terminal
-      var town0 = String((prev && prev.lodging) || day.lodging || '').split(/[,–\-(]/)[0].trim();
-      if (town0) q.push([heOrEn(town0), town0, words(town0)]);
-      return q;
-    }
-    var mq = String(s.mapQuery || '').trim();
-    if (mq) {
-      var parts = mq.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-      var place = parts[0], town = parts.length > 2 ? parts[parts.length - 2] : (parts[1] || '');
-      if (town && town.toLowerCase() !== place.toLowerCase()) q.push(['en', place + ' ' + town, words(place)]);
-      q.push(['en', place, words(place).concat(words(town))]);
-      if (town) q.push(['en', town, words(town)]);                     // always-relevant fallback: the town itself
-    } else {
-      var he = String(s.name || s.place || '').split(/[,–\-(]/)[0].trim();
-      if (he) q.push([heOrEn(he), he, words(he)]);
-    }
-    if (day.lodging) { var l = String(day.lodging).split(/[,–\-(]/)[0].trim(); q.push([heOrEn(l), l, words(l)]); }
-    return q;
+  function langOf(x) { return /[֐-׿]/.test(x) ? 'he' : 'en'; }
+  function first(x) { return String(x || '').split(/[,–(]/)[0].trim(); }
+  function okThumb(p) { return p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300; }
+  function hitOf(p) { var c = p.coordinates && p.coordinates[0]; return c ? { v: p.thumbnail.source + '|' + (p.fullurl || '') + '|' + p.title, lat: c.lat, lon: c.lon } : null; }
+  var Q = 'action=query&format=json&origin=*&prop=pageimages|coordinates|info&inprop=url&piprop=thumbnail&pithumbsize=400&pilicense=free&colimit=max';
+  function cached(key, url, parse) {
+    if (imgCache[key] !== undefined) return Promise.resolve(imgCache[key]);
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
+      if (!j || j.error) throw new Error('API'); // rate limit / error -> not cached, retried later
+      var val = parse(j.query || {}); imgCache[key] = val; try { localStorage.setItem(IMG_KEY, JSON.stringify(imgCache)); } catch (e) {} return val;
+    }).catch(function () { return null; }); // network errors are not cached
   }
-  function wikiImage(lang, q, must) {
-    var key = lang + '|' + q + '|' + (must || []).join(','); if (imgCache[key] !== undefined) return Promise.resolve(imgCache[key]);
-    var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=400&pilicense=free&gsrsearch=' + encodeURIComponent(q);
-    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-      var pages = (j && j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
-      pages.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
-      var ok = function (p) { return p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300; };
-      // accept a page only if its title really is this place (no famous namesakes elsewhere)
-      var hit = pages.find(function (p) { var tl = String(p.title || '').toLowerCase(); return ok(p) && (!must || !must.length || must.some(function (w) { return tl.indexOf(w) >= 0; })); });
-      var val = hit ? hit.thumbnail.source + '|' + (hit.fullurl || '') + '|' + hit.title : '';
-      imgCache[key] = val; try { localStorage.setItem(IMG_KEY, JSON.stringify(imgCache)); } catch (e) {}
-      return val;
-    }).catch(function () { return ''; });
-  }
-  // exact article titles (redirects resolved: "Lago di Carezza" -> "Karersee"), many places in ONE request
-  function titleImages(lang, titles) {
-    titles = titles.filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 20);
-    if (!titles.length) return Promise.resolve({});
-    var key = 'T|' + lang + '|' + titles.join('|'); if (imgCache[key] !== undefined) return Promise.resolve(imgCache[key]);
-    var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=400&pilicense=free&titles=' + encodeURIComponent(titles.join('|'));
-    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-      var q = (j && j.query) || {}, alias = {};
+  // many exact titles in one request; redirects resolved ("Lago di Carezza" -> "Karersee", "קטניה" -> "קטניה (עיר)")
+  function lookupChunk(lang, titles, retry) {
+    return cached('T|' + lang + '|' + titles.join('|'), 'https://' + lang + '.wikipedia.org/w/api.php?' + Q + '&pilimit=50&redirects=1&titles=' + encodeURIComponent(titles.join('|')), function (q) {
+      var alias = {}, by = {}, out = {};
       (q.normalized || []).concat(q.redirects || []).forEach(function (m) { alias[m.from] = m.to; });
-      var byTitle = {}; Object.keys(q.pages || {}).forEach(function (k) { var p = q.pages[k]; if (p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300) byTitle[p.title] = p.thumbnail.source + '|' + (p.fullurl || '') + '|' + p.title; });
-      var out = {}; titles.forEach(function (tl) { var x = tl, n = 0; while (alias[x] && n++ < 3) x = alias[x]; if (byTitle[x]) out[tl] = byTitle[x]; });
-      imgCache[key] = out; try { localStorage.setItem(IMG_KEY, JSON.stringify(imgCache)); } catch (e) {}
+      var norm = {}; (q.normalized || []).forEach(function (m) { norm[m.from] = m.to; });
+      Object.keys(q.pages || {}).forEach(function (k) { var p = q.pages[k]; if (okThumb(p) && !BAD_TITLE_RE.test(p.title)) by[p.title] = hitOf(p) || { v: p.thumbnail.source + '|' + (p.fullurl || '') + '|' + p.title }; });
+      titles.forEach(function (tl) {
+        var x = tl, n = 0; while (alias[x] && n++ < 3) x = alias[x]; var h = by[x];
+        // a page without coordinates only when it IS the name asked for (Hebrew Wikipedia often has no coordinates);
+        // never via a redirect ("ספאטה" -> a Roman sword)
+        if (h && h.lat == null && !(lang === 'he' && x === (norm[tl] || tl))) h = null;
+        if (h) out[tl] = h;
+      });
       return out;
-    }).catch(function () { return {}; });
+    }).then(function (x) { return x || (retry ? {} : new Promise(function (r) { setTimeout(r, 700); }).then(function () { return lookupChunk(lang, titles, true); })); });
   }
-  var GENERIC_RE = /^(piazza|piazzale|ponte|campo|via|corso|chiesa|duomo|cattedrale|cathedral|castello|castle|museo|museum|old town|main square|market|mercato|beach|spiaggia|port|porto|harbou?r|church|square|plaza|park|parco|giardin|garden|palazzo|town hall|basilica|monastery|abbazia|fontana|fountain|lungomare|marina|centro|center|centre|area di)\b/i;
-  // every place of the day, best first: the stop named in the title, the other sights, then the towns, then where we sleep
-  function titleCandidates(day, prev) {
-    var stops = (day && day.stops) || [], good = [], towns = [], lateTowns = [];
+  // all titles of the whole trip: one request per 50 titles per language
+  function lookupTitles(lang, titles) {
+    titles = titles.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    var chunks = []; for (var i = 0; i < titles.length; i += 50) chunks.push(titles.slice(i, i + 50));
+    return Promise.all(chunks.map(function (c) { return lookupChunk(lang, c); })).then(function (rs) { return Object.assign.apply(null, [{}].concat(rs)); });
+  }
+  function searchPlace(lang, q, must) {
+    return cached('S|' + lang + '|' + q, 'https://' + lang + '.wikipedia.org/w/api.php?' + Q + '&generator=search&gsrlimit=6&gsrsearch=' + encodeURIComponent(q), function (r) {
+      var pages = Object.keys(r.pages || {}).map(function (k) { return r.pages[k]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+      var p = pages.find(function (p) { var tl = String(p.title || '').toLowerCase(); return okThumb(p) && hitOf(p) && !SKIP_RE.test(p.title) && !BAD_TITLE_RE.test(p.title) && (!must.length || must.some(function (w) { return tl.indexOf(w) >= 0; })); });
+      return p ? hitOf(p) : '';
+    });
+  }
+  function km(a, b) { var R = Math.PI / 180, x = (b.lon - a.lon) * R * Math.cos((a.lat + b.lat) / 2 * R), y = (b.lat - a.lat) * R; return Math.sqrt(x * x + y * y) * 6371; }
+  // all places of the day, best first; works for new trips (map_query in English) and old ones (Hebrew names only)
+  function dayCandidates(day, prev) {
+    var stops = (day && day.stops) || [], places = [], towns = [], late = [], searches = [];
     var titleWords = String(day.title || '').split(/[\s,·–\-]+/).filter(function (w) { return w.length > 2; });
     var sc = function (x) { var txt = (x.name || '') + ' ' + (x.place || ''); return titleWords.filter(function (w) { return txt.indexOf(w) >= 0; }).length; };
     stops.slice().sort(function (a, b) { return sc(b) - sc(a); }).forEach(function (s) {
+      var skip = SKIP_RE.test((s.name || '') + ' ' + (s.place || '') + ' ' + first(s.mapQuery));
       var parts = String(s.mapQuery || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-      if (!parts.length) return;
-      var skip = SKIP_RE.test((s.name || '') + ' ' + (s.place || '') + ' ' + parts[0]);
-      // generic names ("Piazza del Duomo", "Old Town") exist in many towns -> only via the search with the town
-      if (!skip && parts.length > 1 && !GENERIC_RE.test(parts[0])) good.push(parts[0]);
-      var town = parts.length > 2 ? parts[parts.length - 2] : (parts.length === 2 && !SKIP_RE.test(parts[0]) ? parts[0] : '');
-      if (town) (skip ? lateTowns : towns).push(town); // the airport's / hotel's town only as a last resort
+      var he = String(s.place || '').split(/[,–(]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (parts.length > 1) {
+        var place = parts[0], town = parts.length > 2 ? parts[parts.length - 2] : (SKIP_RE.test(place) ? '' : place);
+        if (!skip && !GENERIC_RE.test(place)) places.push(['en', place]);
+        if (!skip && searches.length < 3) searches.push(['en', parts.length > 2 ? place + ' ' + town : place, words(place)]);
+        if (town) (skip ? late : towns).push(['en', town]);
+      }
+      if (he.length) {
+        if (!skip && !GENERIC_RE.test(he[0])) places.push([langOf(he[0]), he[0]]);
+        if (!skip && !parts.length && searches.length < 3) searches.push(langOf(he[0]) === 'en' ? ['en', he[0], words(he[0])] : ['he', he.slice(0, 2).join(' '), words(he[0])]);
+        if (he.length > 1) (skip ? late : towns).push([langOf(he[he.length - 1]), he[he.length - 1]]);
+      }
     });
-    return { places: good, towns: towns.concat(lateTowns) };
+    var lodging = [day.lodging, prev && prev.lodging].map(first).filter(Boolean).map(function (l) { return [langOf(l), l]; });
+    return { places: places, towns: towns, late: late.concat(lodging), lodging: lodging, searches: searches };
   }
-  function photoFor(day, prev) {
-    if (day && day.photo && day.photo.indexOf(PHOTO_V) === 0) return Promise.resolve(day.photo.slice(PHOTO_V.length)); // saved with the trip -> instant
-    var tc = titleCandidates(day, prev), cands = tc.places.concat(tc.towns), qs = photoQueries(day, prev);
-    // one batched exact-title request + the searches, all at the same time; always end with some photo of the day
-    return Promise.all([titleImages('en', cands)].concat(qs.map(function (q) { return wikiImage(q[0], q[1], q[2]); }))).then(function (res) {
-      var exact = res[0] || {}, v = '', i;
-      for (i = 0; i < tc.places.length && !v; i++) v = exact[tc.places[i]] || '';      // 1. the sight itself
-      if (!v) v = res.slice(1).find(function (x) { return !!x && !SKIP_RE.test(x.split('|')[2] || ''); }) || ''; // 2. the search (never an airport / hotel article)
-      for (i = 0; i < tc.towns.length && !v; i++) v = exact[tc.towns[i]] || '';        // 3. the town – always something
-      if (v && day) { day.photo = PHOTO_V + v; photoDirty = true; schedulePhotoSave(); }
-      return v;
+  // the whole trip at once: ~2 requests for every day together, then a search only for days without a sight
+  var tripJobs = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function tripPhotos(days) {
+    var sig = days.map(function (d) { return (d && d.date) + ':' + (d && d.title) + ':' + ((d && d.stops) || []).length; }).join('|');
+    var job = tripJobs && tripJobs.get(days); if (job && job.sig === sig) return job.p;
+    var saved = days.map(function (d) { return d && d.photo && d.photo.indexOf(PHOTO_V) === 0 ? d.photo.slice(PHOTO_V.length) : null; });
+    var todo = days.map(function (d, i) { return saved[i] === null ? i : -1; }).filter(function (i) { return i >= 0; });
+    var cands = {}, byLang = {};
+    todo.forEach(function (i) { var c = cands[i] = dayCandidates(days[i], days[i - 1]); c.places.concat(c.towns, c.late).forEach(function (x) { (byLang[x[0]] = byLang[x[0]] || []).push(x[1]); }); });
+    var langs = Object.keys(byLang);
+    var p = !todo.length ? Promise.resolve(saved) : Promise.all(langs.map(function (l) { return lookupTitles(l, byLang[l]); })).then(function (res) {
+      var exact = {}; langs.forEach(function (l, k) { exact[l] = res[k] || {}; });
+      var get = function (x) { return (exact[x[0]] || {})[x[1]] || null; };
+      var out = saved.slice(), need = [];
+      var hasXY = function (h) { return h && h.lat != null; };
+      todo.forEach(function (i) { var c = cands[i]; c.anchor = c.lodging.concat(c.towns, c.late).map(get).find(hasXY) || null; });
+      var tripAnchor = (todo.map(function (i) { return cands[i].anchor; }).find(Boolean)) || null;
+      todo.forEach(function (i) {
+        var c = cands[i], anchor = c.anchor, far = anchor ? 200 : 600; anchor = anchor || tripAnchor;
+        // a page without coordinates is accepted only from an exact title; with coordinates it must be near where we sleep
+        c.near = function (h) { return h && (!hasXY(h) || !anchor || km(anchor, h) <= far); };
+        var sight = c.places.map(get).find(c.near);
+        c.fallback = c.towns.map(get).find(c.near) || c.late.map(get).find(Boolean) || null;
+        if (sight) out[i] = sight.v; else need.push(i);
+      });
+      return Promise.all(need.map(function (i) {
+        var c = cands[i];
+        return Promise.all(c.searches.slice(0, 2).map(function (q) { return searchPlace(q[0], q[1], q[2]); })).then(function (f) {
+          var h = f.find(function (x) { return hasXY(x) && c.near(x); }) || c.fallback; out[i] = h ? h.v : '';
+        });
+      })).then(function () {
+        // still nothing (e.g. a short airport day): the neighbouring day's photo – every day shows a picture
+        out.forEach(function (v, i) { if (!v) out[i] = out[i - 1] || out[i + 1] || out.find(Boolean) || ''; });
+        todo.forEach(function (i) { if (out[i]) { days[i].photo = PHOTO_V + out[i]; photoDirty = true; } });
+        schedulePhotoSave();
+        return out;
+      });
     });
+    if (tripJobs) tripJobs.set(days, { sig: sig, p: p });
+    return p;
   }
   var photoDirty = false, photoSaveTimer = 0;
   function schedulePhotoSave() {
@@ -423,7 +448,7 @@
     [].forEach.call(document.querySelectorAll('#plannerDraftDays .day-row'), function (row, i) {
       var ph = row.querySelector('.day-photo'), day = d.days[i]; if (!ph || !day || ph.dataset.tcnPhoto === (day.date || String(i))) return;
       ph.dataset.tcnPhoto = day.date || String(i);
-      photoFor(day, d.days[i - 1]).then(function (v) { setPhoto(ph, v); });
+      tripPhotos(d.days).then(function (vals) { setPhoto(ph, vals[i]); });
     });
   }
   function applyModalPhoto() {
@@ -432,7 +457,7 @@
     var hero = $('tcnDayHero');
     if (!hero) { hero = document.createElement('div'); hero.id = 'tcnDayHero'; hero.className = 'tcn-day-hero'; rb.parentNode.insertBefore(hero, rb); }
     if (hero.dataset.day === String(di)) return; hero.dataset.day = String(di); hero.style.removeProperty('background'); hero.classList.remove('tcn-photo'); hero.innerHTML = '';
-    photoFor(d.days[di], d.days[di - 1]).then(function (v) { if (hero.dataset.day === String(di)) { if (v) setPhoto(hero, v, true); else hero.style.display = 'none'; } });
+    tripPhotos(d.days).then(function (vals) { var v = vals[di]; if (hero.dataset.day === String(di)) { if (v) setPhoto(hero, v, true); else hero.style.display = 'none'; } });
     hero.style.display = '';
   }
 
