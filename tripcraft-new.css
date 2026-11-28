@@ -343,3 +343,9 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
 #tcnEditBar .tcn-eb-track{height:10px;border-radius:999px;background:#ffe3d6;overflow:hidden}
 #tcnEditBar .tcn-eb-track i{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#ff7a45,#f04e23);transition:width .4s ease}
 #tcnEditBar span{font-weight:800;color:#a8320e;font-size:.92rem;text-align:center}
+
+/* V211: an opened / built trip shows only the trip – the wizard's Next/Exit card and step tabs are hidden (they did nothing there) */
+#planner:has(#plannerResult.show) .planner-actions,
+#planner:has(#plannerResult.show) #plannerSteps,
+#planner:has(#plannerResult.show) #plannerProgressBar,
+#planner:has(#plannerResult.show) #step1Subnav{display:none!important}

@@ -224,6 +224,12 @@
     try { if (window.planner) { planner.draft = null; planner.currentTripId = null; planner.step = 1; } } catch (e) {}
     try { plannerStep1Part = 1; } catch (e) {}
     var root = $('planner'); if (!root) return;
+    // close the previous trip's result view (title, save, notes, share, days) – otherwise it stays on top of the wizard
+    var res = $('plannerResult'); if (res) res.classList.remove('show');
+    ['plannerShareBox', 'tcTripSavedNotice'].forEach(function (id) { var el = $(id); if (el) el.style.setProperty('display', 'none'); });
+    ['tcV163RetrySave', 'tcnBookAhead', 'tcnShare'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
+    var dd = $('plannerDraftDays'); if (dd) dd.innerHTML = '';
+    var chat = $('plannerChatLog'); if (chat) chat.innerHTML = '';
     // every field back to the value written in the page (name, dates, times, airports, notes, choices, travellers)
     [].forEach.call(root.querySelectorAll('input, textarea, select, output'), function (f) {
       if (f.closest('#plannerResult')) return;
@@ -246,7 +252,7 @@
   window.tcnResetWizard = resetWizard;
   function isNewTripLink(a) { return a.hasAttribute('data-tc-new-trip') || a.hasAttribute('data-tcn-plan') || a.matches('#account .btn.planner-color, #account [onclick*="tcStartCleanTrip"]') || NEW_TRIP_RE.test((a.textContent || '').replace(/\s+/g, ' ').trim()); }
   window.tcnIsNewTripLink = isNewTripLink;
-  NEW_TRIP_RE = /בנה טיול חדש|טיול חדש|Build a (new )?trip|New trip|^\s*\+?\s*תכנון\s*$/i;
+  NEW_TRIP_RE = /בנה טיול חדש|טיול חדש|Build a (new )?trip|New trip|^\s*\+?\s*(תכנון|Plan)\s*$/i;
   window.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href="#planner"], [data-tc-new-trip], [data-tcn-plan], #account .btn.planner-color, #account [onclick*="tcStartCleanTrip"]');
     if (!a || a.closest('#planner') || !isNewTripLink(a)) return;
