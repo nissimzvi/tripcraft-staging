@@ -280,3 +280,37 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
 .tcn-flag{display:inline-block;width:1.25em;height:auto;vertical-align:-0.15em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .tcn-stamp-flag .tcn-flag{width:2.1rem;border-radius:4px}
 #account .tc-trip-art .tcn-flag{width:34px;border-radius:4px}
+
+/* =====================================================================
+   V207 – every page feels like the home hero: deep-sea glass over the photo,
+   white display headings, coral for "build", glass for secondary actions.
+   Dense content (forms, cards) stays on white cards – like the white search pill on the hero.
+   ===================================================================== */
+#mainApp section.panel,.tc-home-content{
+  background:linear-gradient(160deg,rgba(11,58,104,.58),rgba(6,26,48,.74))!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:0 30px 80px rgba(2,12,24,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
+/* text that sits directly on the glass */
+#mainApp section.panel > h2,#mainApp section.panel > h3,#mainApp section.panel > p,
+#mainApp section.panel > .headrow h2,#mainApp section.panel > .headrow p,
+.tc-home-section-head h2,.tc-home-section-head p{color:#fff!important}
+.tc-home-section-head p,#mainApp section.panel > p{color:rgba(238,244,250,.88)!important}
+/* "how it works" trust tags sit on the glass */
+.trust-grid > div{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important}
+.tc-home-section-head span{background:rgba(255,255,255,.14)!important;color:#ffd7c7!important;border:1px solid rgba(255,255,255,.22)}
+.tc-home-section + .tc-home-section::before{opacity:.95}
+/* everything that is a card keeps dark ink on white/paper */
+.card,article,.tc-trip-card,.planner-step,.tc-hotels,.tcn-book,.tcn-share,.tcn-faq details,.tcn-stamp,.tc-guide-card,
+.tc-legal article,.tc-notes-card,.tcn-build-top,.tcn-guest-note,.tc-empty,.tc-hotel-wait,#plannerResult > *,#plannerSummary,
+.price-card,.plan-card,.pricing-card,.tc-auth-card,.otp-card,.legal-grid article,.tc-home-section article,.tc-day-summary{color:var(--tcn-ink)}
+.tcn-faq details,.tc-home-section:not(.tcn-dest):not(.tcn-faq):not(.tc-guides) article{background:#fffdf9!important}
+/* account: welcome card + headings on glass */
+#account .tc-v141-account-head,#account .tc-account-card{color:var(--tcn-ink)}
+/* secondary actions that sit on the glass become glass buttons */
+#mainApp section.panel > .btn.soft,.tcn-cta-band .btn.soft{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.55)!important}
+/* final CTA band is already deep sea – give it a sunset edge */
+.tcn-cta-band{border:1px solid rgba(255,255,255,.2)}
+/* links on glass */
+#mainApp section.panel > p a,.tc-home-section-head a{color:#ffd29a!important}
+.how-lead{color:var(--tcn-ink)!important}
+#mainApp section.panel > p.how-lead,#mainApp section.panel > .how-highlight,#mainApp section.panel > p.how-highlight{color:var(--tcn-ink)!important}
