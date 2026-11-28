@@ -298,10 +298,64 @@
     new MutationObserver(function () { clearTimeout(flagTimer); flagTimer = setTimeout(function () { flagsToImages(document.body); }, 120); }).observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true });
   }
 
+  /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
+  var IMG_KEY = 'tcn_dayimg_v1', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
+  function photoQueries(day) {
+    var stops = (day && day.stops) || [], pick = stops.filter(function (s) { return !SKIP_RE.test((s.name || '') + ' ' + (s.place || '')); });
+    var s = pick[0] || stops[0]; if (!s) return [];
+    var q = [], mq = String(s.mapQuery || '').trim();
+    if (mq) { q.push(['en', mq.split(',').slice(0, 2).join(',')]); q.push(['en', mq.split(',')[0]]); }
+    var he = String(s.name || s.place || '').split(/[,–\-(]/)[0].trim();
+    if (he) q.push([/[\u0590-\u05FF]/.test(he) ? 'he' : 'en', he]);
+    if (day.lodging) q.push([/[\u0590-\u05FF]/.test(day.lodging) ? 'he' : 'en', String(day.lodging).split(/[,–\-(]/)[0].trim()]);
+    return q;
+  }
+  function wikiImage(lang, q) {
+    var key = lang + '|' + q; if (imgCache[key] !== undefined) return Promise.resolve(imgCache[key]);
+    var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=900&pilicense=free&gsrsearch=' + encodeURIComponent(q);
+    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      var pages = (j && j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
+      pages.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+      var hit = pages.find(function (p) { return p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300; });
+      var val = hit ? hit.thumbnail.source + '|' + (hit.fullurl || '') + '|' + hit.title : '';
+      imgCache[key] = val; try { localStorage.setItem(IMG_KEY, JSON.stringify(imgCache)); } catch (e) {}
+      return val;
+    }).catch(function () { return ''; });
+  }
+  function photoFor(day) {
+    var qs = photoQueries(day);
+    return qs.reduce(function (p, q) { return p.then(function (v) { return v || wikiImage(q[0], q[1]); }); }, Promise.resolve(''));
+  }
+  function setPhoto(el, val, big) {
+    if (!el || !val) return;
+    var parts = val.split('|'), src = parts[0], link = parts[1], title = parts[2] || '';
+    el.style.backgroundImage = 'linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55)),url("' + src.replace(/"/g, '%22') + '")';
+    el.classList.add('tcn-photo');
+    if (!el.querySelector('.tcn-credit')) el.insertAdjacentHTML('beforeend', '<a class="tcn-credit" target="_blank" rel="noopener" href="' + esc(link) + '" title="' + esc(title) + '">' + t('תמונה: ויקיפדיה', 'Photo: Wikipedia') + '</a>');
+  }
+  function applyDayPhotos() {
+    var d = draft(); if (!d || !d.days) return;
+    [].forEach.call(document.querySelectorAll('#plannerDraftDays .day-row'), function (row, i) {
+      var ph = row.querySelector('.day-photo'), day = d.days[i]; if (!ph || !day || ph.dataset.tcnPhoto === (day.date || String(i))) return;
+      ph.dataset.tcnPhoto = day.date || String(i);
+      photoFor(day).then(function (v) { setPhoto(ph, v); });
+    });
+  }
+  function applyModalPhoto() {
+    var d = draft(), di = -1; try { di = plannerEditingDay; } catch (e) {}
+    var rb = $('plannerDayRouteBox'); if (!d || di < 0 || !d.days[di] || !rb) return;
+    var hero = $('tcnDayHero');
+    if (!hero) { hero = document.createElement('div'); hero.id = 'tcnDayHero'; hero.className = 'tcn-day-hero'; rb.parentNode.insertBefore(hero, rb); }
+    if (hero.dataset.day === String(di)) return; hero.dataset.day = String(di); hero.style.backgroundImage = ''; hero.classList.remove('tcn-photo'); hero.innerHTML = '';
+    photoFor(d.days[di]).then(function (v) { if (hero.dataset.day === String(di)) { if (v) setPhoto(hero, v, true); else hero.style.display = 'none'; } });
+    hero.style.display = '';
+  }
+
   /* ---------- boot ---------- */
   function wrapRender() {
     var orig = window.renderPlannerDraft; if (typeof orig !== 'function' || orig.__tcn) return;
-    var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); } catch (e) { console.warn('TCN extras', e); } return r; };
+    var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); applyDayPhotos(); } catch (e) { console.warn('TCN extras', e); } return r; };
     w.__tcn = true; window.renderPlannerDraft = w; try { renderPlannerDraft = w; } catch (e) {}
   }
   function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); flagsToImages(document.body); }
@@ -309,6 +363,10 @@
     wrapRender(); tick();
     window.addEventListener('hashchange', function () { setTimeout(tick, 120); setTimeout(tick, 900); });
     setInterval(function () { syncGuestNote(); authButton(); }, 1500);
+    var ed = $('plannerDayStopsEditor');
+    if (ed) new MutationObserver(function () { try { applyModalPhoto(); } catch (e) {} }).observe(ed, { childList: true });
+    var dd = $('plannerDraftDays');
+    if (dd) new MutationObserver(function () { try { applyDayPhotos(); } catch (e) {} }).observe(dd, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

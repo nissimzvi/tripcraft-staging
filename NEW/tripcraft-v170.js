@@ -193,6 +193,14 @@
   }
 
   var AIRPORTS = window.TC_AIRPORTS_FULL || [];
+  // V208: main airports first when a city has several (Venice VCE not Treviso, Rome FCO not Ciampino, London LHR…)
+  var PRIMARY_AP = {}; 'VCE MXP FCO LHR CDG JFK BCN MUC BKK ATH AMS FRA IST MAD LIS VIE PRG BUD ZRH GVA NCE BER DXB LAX SFO ORD MIA HND ICN SIN HKG BRU CPH ARN OSL HEL DUB EDI MAN WAW KRK OTP SOF BEG TBS LCA SKG HER RHO NAP BLQ PSA FLR CTA PMO OPO FAO MLA TLV ETM YYZ YUL EZE GRU CUN MEX SYD MEL AKL DEL BOM KTM HAN SGN DPS MNL TPE PEK PVG CAI RAK CPT NBO ADD'.split(' ').forEach(function (c) { PRIMARY_AP[c] = 1; });
+  (function fixAirportCities() {
+    (window.TC_AIRPORTS_FULL || []).forEach(function (a) {
+      if (a[0] === 'TSF') { a[7] = 'טרוויזו'; a[6] = 'נמל התעופה טרוויזו'; }      // was listed as "ונציה"
+      if (a[0] === 'BLA') { a[7] = 'ברצלונה (ונצואלה)'; }                    // Barcelona, Venezuela
+    });
+  })();
   function airportSearch(q) {
     var n = norm(q); if (!n) return [];
     var up = String(q).trim().toUpperCase(), isos = tripCountryIsos(), scored = [];
@@ -211,6 +219,7 @@
       }
       if (!s) continue;
       if (a[8] === 1) s += 60;
+      if (PRIMARY_AP[a[0]]) s += 150; // the main airport of the city comes first
       if (isos.indexOf(a[3]) >= 0) s += 400;
       scored.push([s, a]);
     }

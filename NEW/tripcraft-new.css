@@ -329,3 +329,17 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
   #planner .planner-actions{padding:10px!important;gap:10px!important;border-radius:20px!important;margin:14px 2px 4px!important}
   #planner .planner-actions .btn{min-height:52px;font-size:1.02rem}
 }
+
+/* ---------- V208: real day photos + orange edit progress ---------- */
+.day-photo.tcn-photo{background-size:cover!important;background-position:center!important;position:relative}
+.day-photo.tcn-photo > span{display:none}
+.day-photo.tcn-photo > b{position:absolute;bottom:8px;inset-inline-start:8px;min-width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.92);color:var(--tcn-sea-3);font-size:1rem}
+.tcn-credit{position:absolute;bottom:4px;inset-inline-end:6px;font-size:.62rem;color:#fff!important;opacity:.85;text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tcn-day-hero{position:relative;height:190px;border-radius:18px;margin:0 0 14px;background:linear-gradient(135deg,var(--tcn-sea-2),var(--tcn-sea-3)) center/cover;overflow:hidden}
+.tcn-day-hero.tcn-photo{background-size:cover!important;background-position:center!important}
+@media (max-width:640px){.tcn-day-hero{height:150px}}
+#tcnEditBar{position:fixed;top:0;inset-inline:0;z-index:2000;padding:8px 14px 10px;background:linear-gradient(180deg,rgba(255,250,243,.98),rgba(255,250,243,.92));box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;gap:6px}
+#tcnEditBar[hidden]{display:none}
+#tcnEditBar .tcn-eb-track{height:10px;border-radius:999px;background:#ffe3d6;overflow:hidden}
+#tcnEditBar .tcn-eb-track i{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#ff7a45,#f04e23);transition:width .4s ease}
+#tcnEditBar span{font-weight:800;color:#a8320e;font-size:.92rem;text-align:center}
