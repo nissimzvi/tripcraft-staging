@@ -299,7 +299,7 @@
   }
 
   /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
-  var IMG_KEY = 'tcn_dayimg_v6', PHOTO_V = 'v6:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var IMG_KEY = 'tcn_dayimg_v7', PHOTO_V = 'v7:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
   var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|חני|חניון|parking|garage|תחנת|station|תדלוק|קניות במכולת|supermarket|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
   function words(t) { return String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); }
   function photoQueries(day, prev) {
@@ -363,7 +363,7 @@
   var GENERIC_RE = /^(piazza|piazzale|ponte|campo|via|corso|chiesa|duomo|cattedrale|cathedral|castello|castle|museo|museum|old town|main square|market|mercato|beach|spiaggia|port|porto|harbou?r|church|square|plaza|park|parco|giardin|garden|palazzo|town hall|basilica|monastery|abbazia|fontana|fountain|lungomare|marina|centro|center|centre|area di)\b/i;
   // every place of the day, best first: the stop named in the title, the other sights, then the towns, then where we sleep
   function titleCandidates(day, prev) {
-    var stops = (day && day.stops) || [], good = [], towns = [];
+    var stops = (day && day.stops) || [], good = [], towns = [], lateTowns = [];
     var titleWords = String(day.title || '').split(/[\s,·–\-]+/).filter(function (w) { return w.length > 2; });
     var sc = function (x) { var txt = (x.name || '') + ' ' + (x.place || ''); return titleWords.filter(function (w) { return txt.indexOf(w) >= 0; }).length; };
     stops.slice().sort(function (a, b) { return sc(b) - sc(a); }).forEach(function (s) {
@@ -372,18 +372,20 @@
       var skip = SKIP_RE.test((s.name || '') + ' ' + (s.place || '') + ' ' + parts[0]);
       // generic names ("Piazza del Duomo", "Old Town") exist in many towns -> only via the search with the town
       if (!skip && parts.length > 1 && !GENERIC_RE.test(parts[0])) good.push(parts[0]);
-      if (parts.length > 2) towns.push(parts[parts.length - 2]); else if (parts.length === 2 && !SKIP_RE.test(parts[0])) towns.push(parts[0]);
+      var town = parts.length > 2 ? parts[parts.length - 2] : (parts.length === 2 && !SKIP_RE.test(parts[0]) ? parts[0] : '');
+      if (town) (skip ? lateTowns : towns).push(town); // the airport's / hotel's town only as a last resort
     });
-    return good.concat(towns);
+    return { places: good, towns: towns.concat(lateTowns) };
   }
   function photoFor(day, prev) {
     if (day && day.photo && day.photo.indexOf(PHOTO_V) === 0) return Promise.resolve(day.photo.slice(PHOTO_V.length)); // saved with the trip -> instant
-    var cands = titleCandidates(day, prev), qs = photoQueries(day, prev);
+    var tc = titleCandidates(day, prev), cands = tc.places.concat(tc.towns), qs = photoQueries(day, prev);
     // one batched exact-title request + the searches, all at the same time; always end with some photo of the day
     return Promise.all([titleImages('en', cands)].concat(qs.map(function (q) { return wikiImage(q[0], q[1], q[2]); }))).then(function (res) {
-      var exact = res[0] || {}, v = '';
-      for (var i = 0; i < cands.length && !v; i++) v = exact[cands[i]] || '';
-      if (!v) v = res.slice(1).find(function (x) { return !!x; }) || '';
+      var exact = res[0] || {}, v = '', i;
+      for (i = 0; i < tc.places.length && !v; i++) v = exact[tc.places[i]] || '';      // 1. the sight itself
+      if (!v) v = res.slice(1).find(function (x) { return !!x; }) || '';               // 2. the search (place + town)
+      for (i = 0; i < tc.towns.length && !v; i++) v = exact[tc.towns[i]] || '';        // 3. the town – always something
       if (v && day) { day.photo = PHOTO_V + v; photoDirty = true; schedulePhotoSave(); }
       return v;
     });
