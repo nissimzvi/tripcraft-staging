@@ -330,7 +330,7 @@
   function setPhoto(el, val, big) {
     if (!el || !val) return;
     var parts = val.split('|'), src = parts[0], link = parts[1], title = parts[2] || '';
-    el.style.backgroundImage = 'linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55)),url("' + src.replace(/"/g, '%22') + '")';
+    el.style.setProperty('background', 'linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55)),url("' + src.replace(/"/g, '%22') + '") center/cover no-repeat', 'important');
     el.classList.add('tcn-photo');
     if (!el.querySelector('.tcn-credit')) el.insertAdjacentHTML('beforeend', '<a class="tcn-credit" target="_blank" rel="noopener" href="' + esc(link) + '" title="' + esc(title) + '">' + t('תמונה: ויקיפדיה', 'Photo: Wikipedia') + '</a>');
   }
@@ -347,7 +347,7 @@
     var rb = $('plannerDayRouteBox'); if (!d || di < 0 || !d.days[di] || !rb) return;
     var hero = $('tcnDayHero');
     if (!hero) { hero = document.createElement('div'); hero.id = 'tcnDayHero'; hero.className = 'tcn-day-hero'; rb.parentNode.insertBefore(hero, rb); }
-    if (hero.dataset.day === String(di)) return; hero.dataset.day = String(di); hero.style.backgroundImage = ''; hero.classList.remove('tcn-photo'); hero.innerHTML = '';
+    if (hero.dataset.day === String(di)) return; hero.dataset.day = String(di); hero.style.removeProperty('background'); hero.classList.remove('tcn-photo'); hero.innerHTML = '';
     photoFor(d.days[di]).then(function (v) { if (hero.dataset.day === String(di)) { if (v) setPhoto(hero, v, true); else hero.style.display = 'none'; } });
     hero.style.display = '';
   }
