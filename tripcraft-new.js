@@ -299,7 +299,7 @@
   }
 
   /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
-  var IMG_KEY = 'tcn_dayimg_v7', PHOTO_V = 'v7:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var IMG_KEY = 'tcn_dayimg_v8', PHOTO_V = 'v8:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
   var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|חני|חניון|parking|garage|תחנת|station|תדלוק|קניות במכולת|supermarket|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
   function words(t) { return String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); }
   function photoQueries(day, prev) {
@@ -384,7 +384,7 @@
     return Promise.all([titleImages('en', cands)].concat(qs.map(function (q) { return wikiImage(q[0], q[1], q[2]); }))).then(function (res) {
       var exact = res[0] || {}, v = '', i;
       for (i = 0; i < tc.places.length && !v; i++) v = exact[tc.places[i]] || '';      // 1. the sight itself
-      if (!v) v = res.slice(1).find(function (x) { return !!x; }) || '';               // 2. the search (place + town)
+      if (!v) v = res.slice(1).find(function (x) { return !!x && !SKIP_RE.test(x.split('|')[2] || ''); }) || ''; // 2. the search (never an airport / hotel article)
       for (i = 0; i < tc.towns.length && !v; i++) v = exact[tc.towns[i]] || '';        // 3. the town – always something
       if (v && day) { day.photo = PHOTO_V + v; photoDirty = true; schedulePhotoSave(); }
       return v;
