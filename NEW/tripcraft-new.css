@@ -314,3 +314,5 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
 #mainApp section.panel > p a,.tc-home-section-head a{color:#ffd29a!important}
 .how-lead{color:var(--tcn-ink)!important}
 #mainApp section.panel > p.how-lead,#mainApp section.panel > .how-highlight,#mainApp section.panel > p.how-highlight{color:var(--tcn-ink)!important}
+#tcAccountBody > h3,#tcAccountBody > h2{color:#fff!important;font-family:var(--tcn-display)!important;font-weight:400!important;font-size:1.6rem!important}
+#tcAccountBody > p{color:rgba(238,244,250,.9)!important}
