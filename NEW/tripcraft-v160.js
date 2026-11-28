@@ -246,6 +246,16 @@
         cur.days = res.days;
         if (res.itinerary && Array.isArray(res.itinerary.hotel_recommendations)) cur.aiItinerary = Object.assign({}, cur.aiItinerary || {}, { hotel_recommendations: res.itinerary.hotel_recommendations });
         cur.changeCount = Number(cur.changeCount || 0) + 1;
+        // V209: an airport named in the request becomes the trip's airport, so later edits keep it
+        try {
+          var codes = (text.match(/\b[A-Z]{3}\b/g) || []).filter(function (c) { return window.tcAirportByCode && window.tcAirportByCode(c); });
+          if (codes.length && cur.plannerProfile) {
+            var ap = window.tcAirportByCode(codes[0]), label = ap ? (ap[1] + ' (' + ap[0] + ')') : codes[0];
+            var arr = /נוחת|נחית|land|arriv/i.test(text), dep = /חזרה|טס גם|גם משם|depart|fly back|flying back|return/i.test(text);
+            if (arr || (!arr && !dep)) cur.plannerProfile.arrivalAirport = label;
+            if (dep || (!arr && !dep)) cur.plannerProfile.departureAirport = label;
+          }
+        } catch (e) {}
         cur.changeLog = (cur.changeLog || []).concat([{ at: new Date().toISOString(), text: text.slice(0, 300), scope: scope, day: dayIndex, source: res.source }]);
         if (thinking) thinking.remove();
         var n = left(cur);

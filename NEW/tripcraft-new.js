@@ -299,10 +299,16 @@
   }
 
   /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
-  var IMG_KEY = 'tcn_dayimg_v1', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var IMG_KEY = 'tcn_dayimg_v2', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
   var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
   function photoQueries(day) {
     var stops = (day && day.stops) || [], pick = stops.filter(function (s) { return !SKIP_RE.test((s.name || '') + ' ' + (s.place || '')); });
+    // the place named in the day title wins (e.g. "אגמי פוזינה…" -> the Fusine lakes stop)
+    var titleWords = String(day.title || '').split(/[\s,·–\-]+/).filter(function (w) { return w.length > 2; });
+    pick.sort(function (a, b) {
+      var sc = function (x) { var txt = (x.name || '') + ' ' + (x.place || ''); return titleWords.filter(function (w) { return txt.indexOf(w) >= 0; }).length; };
+      return sc(b) - sc(a);
+    });
     var s = pick[0] || stops[0]; if (!s) return [];
     var q = [], mq = String(s.mapQuery || '').trim();
     if (mq) { q.push(['en', mq.split(',').slice(0, 2).join(',')]); q.push(['en', mq.split(',')[0]]); }
