@@ -119,6 +119,56 @@
     });
   }
 
+  /* ---------- V208 (NEW): fast edits – one day at a time, whole trip = all days in parallel ---------- */
+  function editDayCall(sb, fn, user, d, it, instruction, di, tripWide) {
+    return sb.functions.invoke(fn, { body: { action: 'edit_day', trip_id: d.tripId || null, user_id: (user && user.id) || null,
+      instruction: instruction, day_index: di, trip_wide: !!tripWide, trip: tripRequest(d), itinerary: it } })
+      .then(function (res) { var data = (res && res.data) || {}; if (!data.ok || !data.day) throw new Error(data.error || (res && res.error && res.error.message) || 'EDIT_DAY_FAILED'); return data; });
+  }
+  function fastEdit(d, instruction, scope, dayIndex, onProgress) {
+    var sb = typeof window.tcSupabase === 'function' ? window.tcSupabase() : null;
+    if (!sb || !sb.functions || !sb.functions.invoke) return Promise.reject(new Error('AI_UNAVAILABLE'));
+    var fn = (window.TRIPCRAFT_CONFIG && window.TRIPCRAFT_CONFIG.aiFunctionName) || 'tripcraft-ai';
+    var user = typeof window.tcCustomer === 'function' ? window.tcCustomer() : null;
+    var it = toItinerary(d), n = (it.days || []).length;
+    var targets = scope === 'day' ? [dayIndex] : (dayIndex >= 0 && dayIndex < n ? [dayIndex] : it.days.map(function (_, i) { return i; }));
+    var tripWide = scope !== 'day' && targets.length > 1, done = 0;
+    var timer = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('AI_TIMEOUT')); }, 120000); });
+    var calls = targets.map(function (di) {
+      var once = function () { return editDayCall(sb, fn, user, d, it, instruction, di, tripWide); };
+      return once().catch(function () { return once(); }) // one automatic retry per day
+        .then(function (r) { done++; onProgress && onProgress(done, targets.length); return r; },
+              function (e) { done++; onProgress && onProgress(done, targets.length); return { error: e }; });
+    });
+    return Promise.race([Promise.all(calls), timer]).then(function (results) {
+      var it2 = clone(it), changed = [], msgs = [], failed = 0;
+      results.forEach(function (r, k) {
+        if (!r || r.error) { failed++; return; }
+        if (r.changed || !tripWide) { it2.days[targets[k]] = r.day; changed.push(targets[k] + 1); if (r.message) msgs.push(r.message); }
+      });
+      if (failed === results.length) throw new Error('AI_EDIT_FAILED');
+      if (!changed.length) return { days: d.days, itinerary: null, unchanged: true, message: t('לא מצאתי מה לשנות לפי הבקשה הזו. נסו לנסח עם יום או מקום מסוים. העריכה לא נספרה.', 'I found nothing to change for that request. Try naming a day or a place. This edit was not counted.'), source: 'ai' };
+      var days = fromItinerary(it2, d.days);
+      var head = tripWide ? t('עדכנתי ' + (changed.length === 1 ? 'יום אחד' : changed.length + ' ימים') + ' (' + changed.map(function (x) { return 'יום ' + x; }).join(', ') + ').', 'Updated ' + changed.length + ' day(s) (' + changed.map(function (x) { return 'day ' + x; }).join(', ') + ').') : '';
+      var tail = failed ? ' ' + t('יום אחד או יותר לא עודכן – אפשר לבקש שוב עבורו.', 'Some days could not be updated – you can ask again.') : '';
+      return { days: days, itinerary: null, message: (head + ' ' + msgs.slice(0, 2).join(' ')).trim() + tail, source: 'ai' };
+    });
+  }
+  // orange progress bar at the top of the page while the AI edits (same colour as "build a trip")
+  function editBar(label) {
+    var bar = document.getElementById('tcnEditBar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'tcnEditBar'; bar.setAttribute('role', 'status'); bar.innerHTML = '<div class="tcn-eb-track"><i></i></div><span></span>'; document.body.appendChild(bar); }
+    bar.querySelector('span').textContent = label; bar.hidden = false;
+    var pct = 4, started = Date.now(), forced = null;
+    function paint() { var v = forced != null ? forced : pct; bar.querySelector('i').style.width = v + '%'; bar.querySelector('span').textContent = label + ' ' + Math.round(v) + '%'; }
+    var iv = setInterval(function () { var sec = (Date.now() - started) / 1000; pct = Math.max(pct, Math.min(92, 100 * (1 - Math.exp(-sec / 28)))); paint(); }, 400);
+    paint();
+    return {
+      set: function (doneN, total) { forced = Math.max(forced || 0, Math.min(96, 8 + 88 * doneN / total)); label = t('ה-AI מעדכן את הטיול… ' + doneN + '/' + total + ' ימים', 'The AI is updating your trip… ' + doneN + '/' + total + ' days'); paint(); },
+      end: function (ok) { clearInterval(iv); forced = 100; paint(); setTimeout(function () { bar.hidden = true; }, ok ? 900 : 300); }
+    };
+  }
+
   /* ---------- local fallback (deterministic, no AI cost) ---------- */
   function dayFromText(text, fallback) {
     var m = String(text).match(/(?:יום|day)\s*(\d+)/i);
@@ -170,11 +220,23 @@
     if (dayScope && !(d.days || [])[dayIndex]) { bubble(log, 'bot', escH(t('לא מצאתי את היום. סגרו ופתחו שוב את פירוט היום.', 'Day not found. Close and reopen day details.'))); return; }
     bubble(log, 'user', escH(text));
     input.value = '';
-    var thinking = bubble(log, 'bot tc-thinking', escH(t('ה-AI מעדכן את המסלול… זה יכול לקחת עד דקה–שתיים.', 'The AI is updating your itinerary… this can take a minute or two.')));
+    var thinking = bubble(log, 'bot tc-thinking', escH(t('ה-AI מעדכן את המסלול… בדרך כלל פחות מדקה.', 'The AI is updating your itinerary… usually under a minute.')));
     if (btn) { btn.dataset.busy = '1'; btn.disabled = true; }
     var snapshot = clone(d);
-    remoteEdit(snapshot, text, dayScope ? 'day' : 'trip', dayIndex)
+    var prog = editBar(t('ה-AI מעדכן את הטיול…', 'The AI is updating your trip…'));
+    fastEdit(snapshot, text, dayScope ? 'day' : 'trip', dayIndex, function (a, b) { prog.set(a, b); })
       .catch(function (err) {
+        // the new fast edit is not available yet -> the classic full-trip edit
+        if (err && /unknown|not supported|EDIT_DAY_FAILED/i.test(String(err.message || err)) && !/AI_TIMEOUT/.test(String(err.message))) return remoteEdit(snapshot, text, dayScope ? 'day' : 'trip', dayIndex);
+        throw err;
+      })
+      .then(function (r) { prog.end(true); return r; }, function (e) { prog.end(false); throw e; })
+      .then(function (res) {
+        if (res && res.unchanged) { var e2 = new Error('UNCHANGED'); e2.res = res; throw e2; }
+        return res;
+      })
+      .catch(function (err) {
+        if (err && err.message === 'UNCHANGED') throw err;
         // V164: never fall back to the naive local edit - it appended raw text as a stop and still counted the edit.
         console.warn('TripCraft V164: AI edit failed', err && (err.message || err));
         throw new Error('AI_EDIT_FAILED');
@@ -184,6 +246,16 @@
         cur.days = res.days;
         if (res.itinerary && Array.isArray(res.itinerary.hotel_recommendations)) cur.aiItinerary = Object.assign({}, cur.aiItinerary || {}, { hotel_recommendations: res.itinerary.hotel_recommendations });
         cur.changeCount = Number(cur.changeCount || 0) + 1;
+        // V209: an airport named in the request becomes the trip's airport, so later edits keep it
+        try {
+          var codes = (text.match(/\b[A-Z]{3}\b/g) || []).filter(function (c) { return window.tcAirportByCode && window.tcAirportByCode(c); });
+          if (codes.length && cur.plannerProfile) {
+            var ap = window.tcAirportByCode(codes[0]), label = ap ? (ap[1] + ' (' + ap[0] + ')') : codes[0];
+            var arr = /נוחת|נחית|land|arriv/i.test(text), dep = /חזרה|טס גם|גם משם|depart|fly back|flying back|return/i.test(text);
+            if (arr || (!arr && !dep)) cur.plannerProfile.arrivalAirport = label;
+            if (dep || (!arr && !dep)) cur.plannerProfile.departureAirport = label;
+          }
+        } catch (e) {}
         cur.changeLog = (cur.changeLog || []).concat([{ at: new Date().toISOString(), text: text.slice(0, 300), scope: scope, day: dayIndex, source: res.source }]);
         if (thinking) thinking.remove();
         var n = left(cur);
@@ -195,6 +267,7 @@
       })
       .catch(function (err) {
         if (thinking) thinking.remove();
+        if (err && err.message === 'UNCHANGED') { bubble(log, 'bot', escH(err.res.message)); return; }
         var local = err && err.message === 'LOCAL_NO_MATCH';
         bubble(log, 'bot', escH(local
           ? t('לא הצלחתי לבצע את השינוי כרגע. נסו לנסח עם מספר יום ושם מקום, למשל: "ביום 3 להוסיף מפלי קרימל". העריכה לא נספרה.', 'I could not apply that right now. Try naming a day and a place, e.g. "On day 3 add Krimml Falls". This edit was not counted.')

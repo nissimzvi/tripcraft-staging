@@ -23,7 +23,7 @@
   }, true);
   // EN toggle on the Hebrew page: load the full English dictionary too
   if (!HE && !window.TC_I18N_EN && ![].some.call(document.scripts, function (x) { return /tripcraft-i18n-en\.js/.test(x.src); })) {
-    try { var i18s = document.createElement('script'); i18s.src = 'tripcraft-i18n-en.js?v=192'; document.head.appendChild(i18s); } catch (e) {}
+    try { var i18s = document.createElement('script'); i18s.src = 'tripcraft-i18n-en.js?v=200'; document.head.appendChild(i18s); } catch (e) {}
   }
   function t(he, en) { return HE ? he : en; }
   function $(id) { return document.getElementById(id); }
@@ -193,6 +193,14 @@
   }
 
   var AIRPORTS = window.TC_AIRPORTS_FULL || [];
+  // V208: main airports first when a city has several (Venice VCE not Treviso, Rome FCO not Ciampino, London LHR…)
+  var PRIMARY_AP = {}; 'VCE MXP FCO LHR CDG JFK BCN MUC BKK ATH AMS FRA IST MAD LIS VIE PRG BUD ZRH GVA NCE BER DXB LAX SFO ORD MIA HND ICN SIN HKG BRU CPH ARN OSL HEL DUB EDI MAN WAW KRK OTP SOF BEG TBS LCA SKG HER RHO NAP BLQ PSA FLR CTA PMO OPO FAO MLA TLV ETM YYZ YUL EZE GRU CUN MEX SYD MEL AKL DEL BOM KTM HAN SGN DPS MNL TPE PEK PVG CAI RAK CPT NBO ADD'.split(' ').forEach(function (c) { PRIMARY_AP[c] = 1; });
+  (function fixAirportCities() {
+    (window.TC_AIRPORTS_FULL || []).forEach(function (a) {
+      if (a[0] === 'TSF') { a[7] = 'טרוויזו'; a[6] = 'נמל התעופה טרוויזו'; }      // was listed as "ונציה"
+      if (a[0] === 'BLA') { a[7] = 'ברצלונה (ונצואלה)'; }                    // Barcelona, Venezuela
+    });
+  })();
   function airportSearch(q) {
     var n = norm(q); if (!n) return [];
     var up = String(q).trim().toUpperCase(), isos = tripCountryIsos(), scored = [];
@@ -211,6 +219,7 @@
       }
       if (!s) continue;
       if (a[8] === 1) s += 60;
+      if (PRIMARY_AP[a[0]]) s += 150; // the main airport of the city comes first
       if (isos.indexOf(a[3]) >= 0) s += 400;
       scored.push([s, a]);
     }
@@ -307,6 +316,7 @@
     if (addBtn) { var nb = addBtn.cloneNode(true); addBtn.replaceWith(nb); nb.addEventListener('click', function () { var f = list.querySelector('[data-c]'); if (input.value.trim()) { render(); f = list.querySelector('[data-c]'); } if (f) { addCountry(f.dataset.c); input.value = ''; list.classList.remove('show'); } else toast(t('בחרו מדינה מהרשימה', 'Pick a country from the list'), 'error'); }); }
   }
   function flag(iso) { try { return String.fromCodePoint.apply(null, iso.split('').map(function (c) { return 127397 + c.charCodeAt(0); })); } catch (e) { return '📍'; } }
+  window.tcAddCountry = function (n) { try { addCountry(n); } catch (e) {} };
   function addCountry(name) {
     var box = $('countryChoices'); if (!box) return;
     var existing = Array.prototype.find.call(box.querySelectorAll('input'), function (x) { return norm(x.value) === norm(name); });
@@ -777,19 +787,24 @@
       '<div class="tc-actions">' + (route ? '<a class="tc-btn tc-btn-soft" target="_blank" rel="noopener" href="' + esc(route) + '">🗺 ' + t('מסלול היום ב-Google Maps', 'Day route in Google Maps') + '</a>' : '') +
       (day.lodging ? '<button type="button" class="tc-btn tc-btn-soft" data-tc-hotels-day="' + di + '">🏨 ' + t('מלונות לאזור', 'Hotels for this area') + '</button>' : '') + '</div>' + checksHtml(di);
     var box = $('plannerDayStopsEditor');
+    var lastPart = '';
+    function partOf(tm) { var h = parseInt(String(tm || '').split(':')[0], 10); if (isNaN(h)) return ''; return h < 12 ? t('בוקר', 'Morning') : h < 17 ? t('צהריים', 'Afternoon') : t('ערב', 'Evening'); }
+    var BOOK_RE = /^\s*(?:🎟\s*)?(?:להזמין מראש|הזמנה מראש|book ahead|book in advance)\s*[:：\-–]\s*/i;
     if (box) box.innerHTML = (day.stops || []).length ? '<ol class="tc-timeline">' + day.stops.map(function (st, si) {
-      var meta = [];
+      var meta = [], part = partOf(st.time), partHead = '';
+      if (part && part !== lastPart) { lastPart = part; partHead = '<li class="tcn-daypart" aria-hidden="true"><span>' + part + '</span></li>'; }
+      var book = BOOK_RE.test(String(st.notes || '')), noteText = book ? String(st.notes).replace(BOOK_RE, '') : st.notes;
       if (st.durationMinutes) meta.push('⏱ ' + st.durationMinutes + ' ' + t('דק׳', 'min'));
       if (st.driveMinutes) meta.push('🚗 ' + st.driveMinutes + ' ' + t('דק׳ נסיעה', 'min drive'));
       if (st.estimatedCost) meta.push('💰 ' + money(st.estimatedCost));
       var vague = VAGUE.test(stopQuery(st)), geo = st.lat && st.lon;
-      return '<li class="tc-stop' + (geo ? ' tc-geo-ok' : '') + '" data-stop="' + si + '">' +
+      return partHead + '<li class="tc-stop' + (geo ? ' tc-geo-ok' : '') + (book ? ' tcn-has-book' : '') + '" data-stop="' + si + '">' +
         '<div class="tc-stop-time">' + esc(st.time || '—') + '</div>' +
         '<div class="tc-stop-body"><h4>' + esc(st.name || st.place) + '</h4>' +
         (st.place && st.place !== st.name ? '<div class="tc-stop-place">📍 ' + esc(st.place) + '</div>' : '') +
         (st.what && st.what !== st.name ? '<p>' + esc(st.what) + '</p>' : '') +
         (meta.length ? '<div class="tc-meta">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' : '') +
-        (st.notes ? '<div class="tc-note">ℹ️ ' + esc(st.notes) + '</div>' : '') +
+        (book ? '<div class="tcn-book-badge"><b>🎟 ' + t('להזמין מראש', 'Book ahead') + '</b> ' + esc(noteText) + '</div>' : (st.notes ? '<div class="tc-note">ℹ️ ' + esc(st.notes) + '</div>' : '')) +
         '<div class="tc-stop-actions">' +
         (vague ? '<span class="tc-geo-hint">' + t('מיקום כללי — בחרו מקום מדויק דרך "עדכן"', 'General area — set an exact place via Edit') + '</span>' :
           '<span class="tc-geo-hint tc-geo-fail">' + t('לא נמצא מיקום מדויק — עדכנו את המקום כדי לנווט', 'No exact location — edit the place to navigate') + '</span><a href="#" class="tc-btn tc-btn-waze" data-tc-nav="waze" data-day="' + di + '" data-stop="' + si + '">Waze</a><a href="#" class="tc-btn tc-btn-soft" data-tc-nav="gmaps" data-day="' + di + '" data-stop="' + si + '">Google Maps</a>') +
@@ -1249,7 +1264,9 @@
     if (!opt.skipHotels) hotelState[obj.tripId] = 'loading';
     var sb = sbc(); if (!sb) return;
     var u = me(), base = { trip_id: obj.tripId, user_id: (u && u.id) || null, trip: request };
-    var verify = opt.skipVerify ? Promise.resolve(null) : sb.functions.invoke(fnName(), { body: Object.assign({ action: 'verify_trip', itinerary: obj.aiItinerary }, base) }).then(function (r) { return r && r.data && r.data.ok ? r.data : null; }).catch(function () { return null; });
+    function verifyOnce() { return sb.functions.invoke(fnName(), { body: Object.assign({ action: 'verify_trip', itinerary: obj.aiItinerary }, base) }).then(function (r) { return r && r.data && r.data.ok ? r.data : null; }).catch(function () { return null; }); }
+    // a long web check can fail once when it runs next to the hotels call – try again after a short pause
+    var verify = opt.skipVerify ? Promise.resolve(null) : verifyOnce().then(function (v) { return v || new Promise(function (r) { setTimeout(r, 4000); }).then(verifyOnce); });
     var hotels = opt.skipHotels ? Promise.resolve(null) : sb.functions.invoke(fnName(), { body: Object.assign({ action: 'hotels', stays: staysFrom(obj.days) }, base) }).then(function (r) { return r && r.data && r.data.ok ? r.data : null; }).catch(function () { return null; });
     Promise.all([verify, hotels]).then(function (res) {
       var p = P(), target = p && p.draft && p.draft.tripId === obj.tripId ? p.draft : (latestById[obj.tripId] || obj);
@@ -1534,7 +1551,7 @@
   }
   function boot() {
     relabelCountryChips(); observeAccount(); buildNotesCard(); resumeJobs(); setupA11y();
-    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V1\d\d/, 'V180'); });
+    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V210'); });
     enhanceCountrySearch(); enhanceMustField(); fixSubnav(); watchCalendar(); wireSave(); wrapInvoke(); decorateDateDisplays();
     ['plStart', 'plEnd'].forEach(function (id) { var el = $(id); if (el && !el.dataset.v170) { el.dataset.v170 = '1'; el.addEventListener('change', function () { decorateDateDisplays(); renderFlightContext(); }); } });
     try { var cur = plannerStep1Part; showPartSilently(cur); } catch (e) {}

@@ -1,0 +1,345 @@
+/* TripCraft NEW (V200) – "passport & route" identity. Warm sand, deep sea, sunset coral.
+   NOTE: review before production deployment. */
+:root{
+  --tcn-ink:#0b1e2b; --tcn-sea:#0b5fa5; --tcn-sea-2:#1479c9; --tcn-sea-3:#083a68; --tcn-sea-soft:#e6f0fa; --tcn-sea-tint:#f3f8fd; --tcn-coral:#ff6a3d; --tcn-coral-2:#f04e23;
+  --tcn-sun:#ffb347; --tcn-sand:#fbf3e6; --tcn-paper:#fffaf3; --tcn-line:#eadfcd; --tcn-muted:#5d6b73;
+  --tc-bg:var(--tcn-sand); --tc-brand:var(--tcn-sea); --tc-brand-2:var(--tcn-sea-3); --tc-brand-soft:var(--tcn-sea-soft);
+  --brand:var(--tcn-sea); --brand-ink:var(--tcn-sea-3); --brand-soft:var(--tcn-sea-soft); --brand-tint:var(--tcn-sea-tint); --tc-accent:var(--tcn-coral); --tc-ink:var(--tcn-ink);
+  --tcn-shadow:0 2px 4px rgba(11,30,43,.05),0 18px 40px rgba(11,30,43,.12);
+  --tcn-display:"Secular One","Rubik",system-ui,sans-serif;
+}
+body{background:var(--tcn-sand)!important}
+h1,h2,.tc-home-section-head h2,.tc-sec-head h3,.page-visual h2,.tc-legal h3{font-family:var(--tcn-display)!important;font-weight:400!important;letter-spacing:-.01em}
+
+/* ---------- header ---------- */
+header,.site-header{background:rgba(255,250,243,.92)!important;backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--tcn-line)!important}
+.planner-color,.btn.planner-color,a.btn.planner-color{background:linear-gradient(135deg,var(--tcn-coral),var(--tcn-coral-2))!important;color:#fff!important;border:0!important;box-shadow:0 8px 22px rgba(240,78,35,.35)!important}
+
+/* ---------- hero ---------- */
+#home.tcn-hero{position:relative;isolation:isolate;border-radius:0 0 36px 36px;overflow:hidden}
+#home.tcn-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(120% 90% at 85% 10%,rgba(255,179,71,.28),transparent 55%),
+  linear-gradient(200deg,rgba(8,58,104,.15) 0%,rgba(8,58,104,.55) 55%,rgba(9,24,44,.88) 100%)}
+#home.tcn-hero h2{font-family:var(--tcn-display)!important;font-size:clamp(2.6rem,6.2vw,4.8rem)!important;line-height:1.02!important;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+#home.tcn-hero h2 span:last-child{background:linear-gradient(90deg,#ffd29a,var(--tcn-coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+#home.tcn-hero p{font-size:clamp(1.02rem,1.6vw,1.2rem)!important;color:rgba(255,255,255,.92)!important;max-width:620px}
+.tcn-kicker{display:inline-flex!important;align-items:center;gap:8px;padding:7px 14px!important;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px);color:#fff!important;font-weight:700;letter-spacing:.02em}
+.tcn-kicker::before{content:"✈";color:var(--tcn-sun)}
+#home.tcn-hero .home-trust span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 12px;color:#fff!important;backdrop-filter:blur(6px)}
+#home.tcn-hero .tc-home-actions .btn:not(.planner-color),#home.tcn-hero .tc-home-account{background:rgba(255,255,255,.14)!important;border:1.5px solid rgba(255,255,255,.55)!important;color:#fff!important}
+
+/* ---------- sections + route divider ---------- */
+.tc-home-content{background:transparent!important}
+.tc-home-section{position:relative;padding-top:56px!important}
+.tc-home-section + .tc-home-section::before{content:"";position:absolute;top:8px;left:50%;width:min(520px,70%);height:30px;transform:translateX(-50%);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 30'%3E%3Cpath d='M4 22 C 120 -6, 220 34, 330 12 S 470 4, 500 14' fill='none' stroke='%23ff6a3d' stroke-width='2.2' stroke-dasharray='2 9' stroke-linecap='round'/%3E%3Ctext x='496' y='20' font-size='16' fill='%230b5fa5'%3E%E2%9C%88%3C/text%3E%3C/svg%3E") center/contain no-repeat;opacity:.75}
+.tc-home-section-head span{display:inline-block;padding:5px 12px;border-radius:999px;background:#ffe6dc;color:var(--tcn-coral-2)!important;font-weight:800;font-size:.82rem;letter-spacing:.03em}
+.tc-home-section-head h2{font-size:clamp(1.8rem,3.6vw,2.6rem)!important;color:var(--tcn-ink)!important;margin:.35em 0 .2em!important;position:relative;display:inline-block}
+.tc-home-section-head h2::after{content:"";display:block;height:10px;margin-top:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7 Q 50 1 100 6 T 198 4' fill='none' stroke='%23ffb347' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.tc-home-section-head p{color:var(--tcn-muted)!important;font-size:1.05rem}
+
+/* how it works / why cards */
+.tc-home-section:not(.tcn-dest):not(.tcn-faq):not(.tc-guides) article,.tc-home-section:not(.tcn-dest):not(.tcn-faq):not(.tc-guides) .card{background:var(--tcn-paper)!important;border:1px solid var(--tcn-line)!important;border-radius:22px!important;box-shadow:var(--tcn-shadow)!important}
+.tc-home-section b.num,.tc-home-section .step-num,.tc-home-section article > span:first-child{background:linear-gradient(135deg,var(--tcn-coral),var(--tcn-sun))!important;color:#fff!important}
+
+/* ---------- popular destinations: passport stamps ---------- */
+.tcn-dest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+.tcn-stamp{--h:200;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:20px 18px 16px;cursor:pointer;
+  font:inherit;color:var(--tcn-ink);border:0;border-radius:6px;transform:rotate(-1.2deg);transition:transform .25s ease,box-shadow .25s ease;
+  background:linear-gradient(160deg,hsl(var(--h) 85% 95%),#fff 72%);box-shadow:0 0 0 6px #fff,0 0 0 8px hsl(var(--h) 45% 80%),0 14px 30px rgba(11,30,43,.14);outline:3px dotted var(--tcn-sand);outline-offset:3px}
+.tcn-stamp:nth-child(even){transform:rotate(1.1deg)}
+.tcn-stamp::before{content:"";position:absolute;inset:10px;border:2px dashed hsl(var(--h) 55% 42% / .55);border-radius:4px;pointer-events:none}
+.tcn-stamp:hover,.tcn-stamp:focus-visible{transform:rotate(0) translateY(-4px) scale(1.02);box-shadow:0 0 0 6px #fff,0 0 0 8px hsl(var(--h) 55% 62%),0 22px 40px rgba(11,30,43,.22)}
+.tcn-stamp-flag{font-size:2.1rem;line-height:1}
+.tcn-stamp-name{font-family:var(--tcn-display);font-size:1.5rem;color:hsl(var(--h) 60% 26%)}
+.tcn-stamp-tag{font-size:.92rem;color:var(--tcn-muted)}
+.tcn-stamp-meta{font-size:.85rem;color:var(--tcn-ink);margin-top:6px}
+.tcn-stamp-meta b{color:hsl(var(--h) 60% 34%)}
+.tcn-stamp-cta{margin-top:10px;font-weight:800;color:var(--tcn-coral-2)}
+.tcn-stamp-mark{position:absolute;top:14px;inset-inline-end:12px;transform:rotate(-12deg);font:800 .62rem/1 "Rubik",sans-serif;letter-spacing:.14em;padding:5px 7px;border:2px solid hsl(var(--h) 55% 42% / .55);border-radius:6px;color:hsl(var(--h) 55% 38% / .8)}
+
+/* ---------- our trips (inspiration) ---------- */
+.tc-guides .tc-guide-card{border-radius:22px!important;overflow:hidden;background:var(--tcn-paper)!important;border:1px solid var(--tcn-line)!important;box-shadow:var(--tcn-shadow)!important;transition:transform .25s ease}
+.tc-guides .tc-guide-card img{transition:transform .5s ease}
+.tc-guides .tc-guide-card:hover{transform:translateY(-4px)}
+.tc-guides .tc-guide-card:hover img{transform:scale(1.06)}
+.tc-guides .tc-guide-card small{color:var(--tcn-coral-2)!important;font-weight:800}
+
+/* ---------- FAQ + final CTA ---------- */
+.tcn-faq-list{display:grid;gap:12px;margin-top:20px;max-width:860px}
+.tcn-faq details{background:var(--tcn-paper);border:1px solid var(--tcn-line);border-radius:18px;padding:4px 20px;box-shadow:0 4px 14px rgba(11,30,43,.05)}
+.tcn-faq summary{cursor:pointer;padding:14px 0;font-weight:800;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.tcn-faq summary::-webkit-details-marker{display:none}
+.tcn-faq summary::after{content:"+";color:var(--tcn-coral-2);font-size:1.4rem;line-height:1}
+.tcn-faq details[open] summary::after{content:"–"}
+.tcn-faq details p{margin:0 0 16px;color:#33444d;line-height:1.7}
+.tcn-cta-band{margin-top:34px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:26px 28px;border-radius:26px;color:#fff;
+  background:radial-gradient(90% 140% at 0% 0%,rgba(255,179,71,.35),transparent 60%),linear-gradient(135deg,var(--tcn-sea-2),var(--tcn-sea-3));box-shadow:0 20px 44px rgba(8,58,104,.35)}
+.tcn-cta-band b{display:block;font-family:var(--tcn-display);font-size:1.6rem;font-weight:400}
+.tcn-cta-band span{opacity:.9}
+.tcn-btn-coral{display:inline-flex;align-items:center;justify-content:center;padding:14px 26px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff!important;background:linear-gradient(135deg,var(--tcn-coral),var(--tcn-coral-2));box-shadow:0 10px 24px rgba(240,78,35,.4)}
+
+/* ---------- trip page: book ahead + share ---------- */
+.tcn-book{margin:18px 0;padding:20px 22px;border-radius:22px;background:linear-gradient(180deg,#fff3ec,#fffaf6);border:2px solid #ffb79c;box-shadow:0 12px 28px rgba(240,78,35,.14);position:relative}
+.tcn-book::before,.tcn-book::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--tcn-sand);border:2px solid #ffb79c}
+.tcn-book::before{left:-12px;clip-path:inset(0 0 0 50%)}.tcn-book::after{right:-12px;clip-path:inset(0 50% 0 0)}
+.tcn-book-head{display:flex;gap:14px;align-items:flex-start}
+.tcn-book-icon{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,var(--tcn-coral),var(--tcn-sun))}
+.tcn-book h3{margin:0;font-family:var(--tcn-display);font-weight:400;font-size:1.35rem;color:#7a2410}
+.tcn-book-head p{margin:4px 0 0;color:#6b4a3c}
+.tcn-book ol{margin:14px 0 0;padding-inline-start:22px;display:grid;gap:8px}
+.tcn-book li b{display:block;color:var(--tcn-ink)}
+.tcn-book li span{color:#5a4237}
+.tcn-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0;padding:12px 16px;border-radius:16px;background:var(--tcn-paper);border:1px solid var(--tcn-line)}
+.tcn-share span{font-weight:700;margin-inline-end:auto}
+.tcn-wa{background:#25d366!important;color:#fff!important;border-color:#25d366!important;text-decoration:none}
+.tcn-wa::before{content:"💬 "}
+
+/* day view */
+.tcn-daypart{list-style:none;margin:16px 0 6px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+.tcn-daypart span{display:inline-block;padding:4px 14px;border-radius:999px;background:var(--tcn-sea);color:#fff;font-weight:800;font-size:.82rem;letter-spacing:.03em}
+.tc-stop.tcn-has-book{border-inline-start:5px solid var(--tcn-coral)!important}
+.tcn-book-badge{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff1ea;border:1.5px solid #ffb79c;color:#5a2a18;line-height:1.55}
+.tcn-book-badge b{display:inline-block;margin-inline-end:6px;padding:2px 10px;border-radius:999px;background:var(--tcn-coral);color:#fff;font-size:.82rem}
+
+/* guest sign-in note before Build */
+.tcn-guest-note{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--tcn-sea-soft);border:1px solid #b9d3ee;color:var(--tcn-sea-3);font-weight:600}
+
+/* account + inner page headers: warmer */
+.page-visual{background-color:var(--tcn-sea-3)!important}
+.tc-trip-card{background:var(--tcn-paper)!important;border:1px solid var(--tcn-line)!important;box-shadow:var(--tcn-shadow)!important}
+
+@media (max-width:640px){
+  .tcn-dest-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tcn-stamp{padding:16px 12px 12px}
+  .tcn-stamp-name{font-size:1.2rem}
+  .tcn-stamp-mark{display:none}
+  .tcn-cta-band{padding:20px}
+  .tcn-share span{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.tcn-stamp,.tcn-stamp:nth-child(even){transform:none}}
+body.tc-no-motion .tcn-stamp{transform:none!important}
+body.tc-high-contrast .tcn-stamp{outline:none}
+
+/* ---------- ocean blue (overrides the shared teal rules) ---------- */
+.tc-btn-primary,.btn.green,.btn.ai-color,.btn.secondary{background:var(--tcn-sea)!important;box-shadow:0 6px 16px rgba(11,95,165,.25)!important}
+.tc-btn-primary:hover,.btn.green:hover,.btn.secondary:hover{background:var(--tcn-sea-3)!important}
+*:focus-visible{outline-color:var(--tcn-sea)!important}
+.tc-skip{background:var(--tcn-sea)!important}
+body .a11y-panel .a11y-grid .btn[aria-pressed="true"]{background:var(--tcn-sea)!important;border-color:var(--tcn-sea)!important}
+.tc-legal-toc a{background:var(--tcn-sea-soft)!important;color:var(--tcn-sea)!important}
+.tc-legal h4,.tc-legal a{color:var(--tcn-sea)!important}
+.tc-spin{border-color:#cfe0f3!important;border-top-color:var(--tcn-sea)!important}
+.day-photo.tc-day-art{background:linear-gradient(150deg,var(--tcn-sea-2),var(--tcn-sea-3))!important}
+.tc-day-badge,.tc-stop-time{color:var(--tcn-sea)!important}
+.tc-day-badge{background:var(--tcn-sea-soft)!important}
+.lang-link.active{color:var(--tcn-sea)!important}
+
+/* ---------- V203: the home-page photo behind every page ---------- */
+html{background:#0b2440}
+body{background:transparent!important;position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:url("assets/hero.jpg") center 35%/cover no-repeat}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 80% at 80% 0%,rgba(255,179,71,.18),transparent 60%),linear-gradient(180deg,rgba(8,40,70,.38) 0%,rgba(8,30,55,.62) 55%,rgba(6,20,38,.8) 100%)}
+/* every page: content on a frosted paper sheet, so dark text stays sharp */
+#mainApp section.panel{background:rgba(255,250,243,.9)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.55);border-radius:30px!important;box-shadow:0 30px 70px rgba(4,18,34,.35)!important;padding:18px clamp(12px,2.4vw,28px) 26px!important;margin:22px auto 30px!important}
+/* home: hero stays as is, the content below gets the same sheet */
+.tc-home-content{background:rgba(255,250,243,.9)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.55);border-radius:34px;box-shadow:0 30px 70px rgba(4,18,34,.35);margin:26px auto 34px;max-width:min(1240px,calc(100% - 24px));padding:0 clamp(12px,2.6vw,34px) 34px}
+#home.tcn-hero{border-radius:0 0 36px 36px}
+#home.tcn-hero::after{background:radial-gradient(120% 90% at 85% 10%,rgba(255,179,71,.22),transparent 55%),linear-gradient(200deg,rgba(8,58,104,.05) 0%,rgba(8,58,104,.35) 55%,rgba(9,24,44,.7) 100%)}
+/* text that sits directly on the photo */
+footer,footer *{color:rgba(255,255,255,.92)!important;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+footer{border-top-color:rgba(255,255,255,.25)!important}
+footer a{text-decoration:underline;text-underline-offset:3px}
+.focus-title h2,.focus-title p{color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+/* header stays solid so the menu is always readable */
+header,.site-header{background:rgba(255,250,243,.96)!important}
+/* high contrast / readable modes: drop the photo */
+body.tc-high-contrast::before,body.tc-high-contrast::after{display:none}
+body.tc-high-contrast #mainApp section.panel,body.tc-high-contrast .tc-home-content{backdrop-filter:none;background:#fff!important}
+@media (max-width:640px){
+  #mainApp section.panel{border-radius:22px!important;margin:14px 8px 22px!important;padding:12px 10px 18px!important}
+  .tc-home-content{border-radius:24px;margin:16px 8px 24px;max-width:none}
+}
+
+/* ---------- V204: build button at the top of the summary step ---------- */
+.tcn-build-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 16px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#fff3ec,#fffaf6);border:1.5px solid #ffc6ad}
+.tcn-build-top span{font-weight:700;color:#5a2a18}
+.tcn-build-top .tcn-btn-coral{border:0;cursor:pointer;font-size:1.05rem}
+@media (max-width:640px){.tcn-build-top .tcn-btn-coral{width:100%}}
+
+/* =====================================================================
+   V205 – one design language: "Passport & Route" (TripCraft only)
+   4 button types · ocean headers · boarding-pass trip cards · flight-path progress
+   ===================================================================== */
+:root{--tcn-btn-h:46px;--tcn-cta:linear-gradient(135deg,#ff7a45,#f04e23);--tcn-cta-shadow:0 10px 24px rgba(240,78,35,.32);--tcn-blue-shadow:0 8px 20px rgba(11,95,165,.26)}
+
+/* -- base shape for every button -- */
+.btn,.tc-btn,.tcn-btn-coral,button.btn{min-height:var(--tcn-btn-h);border-radius:999px!important;font-weight:800!important;letter-spacing:0!important;transition:transform .15s ease,box-shadow .2s ease,background .2s ease!important}
+.btn:not([disabled]):hover,.tc-btn:not([disabled]):hover,.tcn-btn-coral:hover{transform:translateY(-1px)}
+.btn:not([disabled]):active,.tc-btn:not([disabled]):active{transform:translateY(0)}
+
+/* 1) CTA – coral sunset: "build a trip" only */
+.btn.planner-color,a.btn.planner-color,.tcn-btn-coral,#plannerBuild,#tcnBuildTop,.btn.purple-btn,
+#account .btn.planner-color,#account [onclick*="tcStartCleanTrip"],#account .tc-btn-accent{
+  background:var(--tcn-cta)!important;color:#fff!important;border:0!important;box-shadow:var(--tcn-cta-shadow)!important}
+
+/* 2) primary – solid ocean: main actions */
+.btn.green,.btn.secondary,.btn.orange-btn,.btn.cart-add,.btn.import-color,.btn.ai-color,.btn.booking-cta,
+.tc-btn-primary,.tc-btn-booking,.tc-btn-waze,#plannerNext{
+  background:var(--tcn-sea)!important;color:#fff!important;border:0!important;box-shadow:var(--tcn-blue-shadow)!important;background-image:none!important}
+.btn.green:hover,.btn.secondary:hover,.btn.orange-btn:hover,.btn.cart-add:hover,.tc-btn-primary:hover,.tc-btn-booking:hover,.tc-btn-waze:hover,#plannerNext:hover{background:var(--tcn-sea-3)!important}
+.tc-btn-waze::before{content:"🚗 "}
+
+/* 3) secondary – white with an ocean outline */
+.btn.soft,.tc-btn-soft,.tc-btn-ghost:not(.tc-danger-text),#plannerPrev,.tc-btn-gmaps,a.tc-btn[data-tc-nav="gmaps"],[data-tcn-copy]{
+  background:#fff!important;color:var(--tcn-sea)!important;border:1.5px solid #b9d3ee!important;box-shadow:none!important}
+.btn.soft:hover,.tc-btn-soft:hover,.tc-btn-ghost:not(.tc-danger-text):hover,#plannerPrev:hover,a.tc-btn[data-tc-nav="gmaps"]:hover{background:var(--tcn-sea-soft)!important;border-color:var(--tcn-sea)!important}
+/* hero secondary stays glass on the photo */
+#home.tcn-hero .tc-home-account{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.6)!important}
+
+/* 4) danger – red text only */
+.tc-danger-text,.tc-btn-danger{background:transparent!important;color:#c2362b!important;border:0!important;box-shadow:none!important}
+.tc-danger-text:hover,.tc-btn-danger:hover{background:#fdeceb!important}
+
+/* disabled (trip being built) */
+.btn[disabled],.tc-btn[disabled]{background:#e9eef3!important;color:#97a6b2!important;border-color:#e1e8ee!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
+
+/* selectable chips in the wizard: same ocean language */
+.choice-grid label:has(input:checked),.chip-grid label:has(input:checked),label:has(> input[type=checkbox]:checked).choice,label:has(> input[type=radio]:checked).choice{border-color:var(--tcn-sea)!important;background:var(--tcn-sea-soft)!important;color:var(--tcn-sea-3)!important}
+
+/* -- page headers: one ocean tone over every header photo -- */
+.page-visual{position:relative;overflow:hidden}
+.page-visual::before{background:linear-gradient(to top,rgba(8,40,74,.86),rgba(8,58,104,.18))!important}
+.page-visual h2{font-family:var(--tcn-display)!important;font-weight:400!important;font-size:clamp(1.7rem,3.4vw,2.4rem)!important}
+
+/* summary hero (step 7) + trip header in ocean */
+[class*="summary-hero"],.tc-sum-hero,.tc-summary-hero,#plannerSummary > div:first-child[style*="gradient"]{background:linear-gradient(135deg,var(--tcn-sea-2),var(--tcn-sea-3))!important}
+
+/* -- wizard progress = dotted flight path with a plane -- */
+.planner-progress{height:16px!important;background:none!important;overflow:visible!important;position:relative;margin:8px 0 18px!important}
+.planner-progress::before{content:"";position:absolute;inset-inline:0;top:7px;border-top:2px dashed #c4d6ea}
+#plannerProgressBar{position:relative;height:4px!important;top:6px;background:linear-gradient(90deg,var(--tcn-sea-2),var(--tcn-sea))!important;border-radius:4px!important;transition:width .45s cubic-bezier(.2,.7,.2,1)!important;overflow:visible!important}
+#plannerProgressBar::after{content:"✈";position:absolute;top:50%;inset-inline-end:-16px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#fff;border:2px solid var(--tcn-coral);box-shadow:0 4px 12px rgba(240,78,35,.3);transform:translateY(-50%) scaleX(-1);font-size:16px;line-height:1;color:var(--tcn-coral-2)}
+html[dir="ltr"] #plannerProgressBar::after{transform:translateY(-50%)}
+.planner-progress{margin:16px 6px 24px!important}
+
+/* -- My account: trip cards as boarding passes -- */
+#account .tc-trip-card{position:relative;overflow:visible;border-radius:20px!important;background:#fffdf9!important;border:1px solid #e7dcc9!important;
+  grid-template-columns:76px 1fr auto!important;padding:18px 18px 16px!important}
+#account .tc-trip-card::before{content:"";position:absolute;top:12px;bottom:12px;inset-inline-start:92px;border-inline-start:2px dashed #d9ccb6}
+#account .tc-trip-card .tc-trip-art{width:60px!important;height:60px!important;border-radius:14px!important;background:var(--tcn-sea-soft)!important;font-size:30px!important;color:var(--tcn-sea-3)}
+#account .tc-trip-card h3{font-family:var(--tcn-display);font-weight:400;font-size:1.35rem;margin:0 0 2px}
+#account .tc-trip-card .tc-trip-info::before{content:"BOARDING PASS · TRIPCRAFT ✈";display:block;font:800 .62rem/1 "Rubik",sans-serif;letter-spacing:.18em;color:var(--tcn-coral-2);margin-bottom:6px}
+#account .tc-trip-card .tc-trip-dates{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:8px;background:var(--tcn-sea-soft);color:var(--tcn-sea-3);font-weight:800}
+/* the two notches of the tear line (cut into the top and bottom edge) */
+#account .tc-trip-card{--notch:#efe8dc;background:radial-gradient(circle at calc(100% - 93px) 0,var(--notch) 10px,transparent 10.5px),radial-gradient(circle at calc(100% - 93px) 100%,var(--notch) 10px,transparent 10.5px),#fffdf9!important}
+html[dir="ltr"] #account .tc-trip-card{background:radial-gradient(circle at 93px 0,var(--notch) 10px,transparent 10.5px),radial-gradient(circle at 93px 100%,var(--notch) 10px,transparent 10.5px),#fffdf9!important}
+#account .tc-trip-pending{background:radial-gradient(circle at calc(100% - 93px) 0,var(--notch) 10px,transparent 10.5px),radial-gradient(circle at calc(100% - 93px) 100%,var(--notch) 10px,transparent 10.5px),#fff7f8!important}
+html[dir="ltr"] #account .tc-trip-pending{background:radial-gradient(circle at 93px 0,var(--notch) 10px,transparent 10.5px),radial-gradient(circle at 93px 100%,var(--notch) 10px,transparent 10.5px),#fff7f8!important}
+#account .tc-trip-pending{border-color:#e7b9c3!important}
+@media (max-width:640px){
+  #account .tc-trip-card{grid-template-columns:56px 1fr!important}
+  #account .tc-trip-card::before{inset-inline-start:72px;bottom:auto;height:70px}
+  #account .tc-trip-card .tc-trip-art{width:46px!important;height:46px!important;font-size:24px!important}
+  #account .tc-trip-card,#account .tc-trip-pending,html[dir="ltr"] #account .tc-trip-card{background-image:none!important}
+}
+
+/* -- trip page + day view in the same language -- */
+.tc-timeline::before,.tc-timeline > li.tc-stop::before{background:var(--tcn-sea)!important;border-color:var(--tcn-sea)!important}
+.tc-stop{border-radius:18px!important}
+.tc-stop-time{color:var(--tcn-sea)!important;font-weight:800}
+.tc-hotel-card{border-radius:18px!important}
+.tc-hotel-rank{background:var(--tcn-sea)!important;color:#fff!important}
+#plannerDraftDays .day-row{border-radius:22px!important}
+.day-photo.tc-day-art b{font-family:var(--tcn-display);font-weight:400}
+
+/* pricing: featured plan gets the coral CTA + ribbon */
+.btn.purple-btn{position:relative}
+/* contrast fixes (WCAG AA) */
+.brand small,header small,.tc-brand small,[data-he="מתכננים טיול בדרך שלכם"]{color:#3f4f5b!important}
+.tc-home-section-head span{color:#a8320e!important;background:#ffe9e0!important}
+.tc-home-section-head p{color:#3f4f5b!important}
+.tc-home-content,#mainApp section.panel{background:rgba(255,250,243,.94)!important}
+
+/* ---------- V206: sign-in button at the top ---------- */
+.tcn-auth-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;background:var(--tcn-sea);color:#fff!important;font-weight:800;font-size:.92rem;text-decoration:none!important;white-space:nowrap;box-shadow:0 6px 14px rgba(11,95,165,.25);margin-inline:6px}
+.tcn-auth-btn:hover{background:var(--tcn-sea-3)}
+@media (max-width:640px){.tcn-auth-btn{min-height:34px;padding:0 12px;font-size:.85rem;margin-inline:4px}}
+/* header on phones: keep the logo, compact sign-in */
+header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min-width:44px}
+@media (max-width:640px){
+  header .brand{min-width:0;flex-shrink:1}
+  header .brand .tc-brand-text,header .brand > div > b,header .brand strong{font-size:1rem}
+  header .brand small{display:none}
+}
+@media (max-width:420px){header .brand > a + div,header .brand .brand-text{display:none}}
+/* flag images (Windows) */
+.tcn-flag{display:inline-block;width:1.25em;height:auto;vertical-align:-0.15em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.tcn-stamp-flag .tcn-flag{width:2.1rem;border-radius:4px}
+#account .tc-trip-art .tcn-flag{width:34px;border-radius:4px}
+
+/* =====================================================================
+   V207 – every page feels like the home hero: deep-sea glass over the photo,
+   white display headings, coral for "build", glass for secondary actions.
+   Dense content (forms, cards) stays on white cards – like the white search pill on the hero.
+   ===================================================================== */
+#mainApp section.panel,.tc-home-content{
+  background:linear-gradient(160deg,rgba(11,58,104,.58),rgba(6,26,48,.74))!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:0 30px 80px rgba(2,12,24,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
+/* text that sits directly on the glass */
+#mainApp section.panel > h2,#mainApp section.panel > h3,#mainApp section.panel > p,
+#mainApp section.panel > .headrow h2,#mainApp section.panel > .headrow p,
+.tc-home-section-head h2,.tc-home-section-head p{color:#fff!important}
+.tc-home-section-head p,#mainApp section.panel > p{color:rgba(238,244,250,.88)!important}
+/* "how it works" trust tags sit on the glass */
+.trust-grid > div{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important}
+.tc-home-section-head span{background:rgba(255,255,255,.14)!important;color:#ffd7c7!important;border:1px solid rgba(255,255,255,.22)}
+.tc-home-section + .tc-home-section::before{opacity:.95}
+/* everything that is a card keeps dark ink on white/paper */
+.card,article,.tc-trip-card,.planner-step,.tc-hotels,.tcn-book,.tcn-share,.tcn-faq details,.tcn-stamp,.tc-guide-card,
+.tc-legal article,.tc-notes-card,.tcn-build-top,.tcn-guest-note,.tc-empty,.tc-hotel-wait,#plannerResult > *,#plannerSummary,
+.price-card,.plan-card,.pricing-card,.tc-auth-card,.otp-card,.legal-grid article,.tc-home-section article,.tc-day-summary{color:var(--tcn-ink)}
+.tcn-faq details,.tc-home-section:not(.tcn-dest):not(.tcn-faq):not(.tc-guides) article{background:#fffdf9!important}
+/* account: welcome card + headings on glass */
+#account .tc-v141-account-head,#account .tc-account-card{color:var(--tcn-ink)}
+/* secondary actions that sit on the glass become glass buttons */
+#mainApp section.panel > .btn.soft,.tcn-cta-band .btn.soft{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.55)!important}
+/* final CTA band is already deep sea – give it a sunset edge */
+.tcn-cta-band{border:1px solid rgba(255,255,255,.2)}
+/* links on glass */
+#mainApp section.panel > p a,.tc-home-section-head a{color:#ffd29a!important}
+.how-lead{color:var(--tcn-ink)!important}
+#mainApp section.panel > p.how-lead,#mainApp section.panel > .how-highlight,#mainApp section.panel > p.how-highlight{color:var(--tcn-ink)!important}
+#tcAccountBody > h3,#tcAccountBody > h2{color:#fff!important;font-family:var(--tcn-display)!important;font-weight:400!important;font-size:1.6rem!important}
+#tcAccountBody > p{color:rgba(238,244,250,.9)!important}
+
+/* ---------- V208: wizard buttons on their own white card (mobile + desktop) ---------- */
+#planner .planner-actions{background:#fffdf9!important;border:1px solid #e7dcc9!important;border-radius:22px!important;
+  padding:12px!important;gap:12px!important;margin:16px 0 4px!important;box-shadow:0 14px 30px rgba(2,12,24,.28)!important;
+  display:flex!important;align-items:center;position:static!important}
+#planner .planner-actions .btn{margin:0!important;flex:1 1 0;min-height:50px}
+#planner .planner-actions #plannerNext,#planner .planner-actions #plannerBuild{flex:2 1 0}
+#planner .planner-actions #plannerPrev,#planner .planner-actions .btn.soft{background:#fff!important;color:var(--tcn-sea)!important;border:1.5px solid #9fc1e6!important}
+#planner .planner-actions #plannerNext{background:var(--tcn-sea)!important;color:#fff!important}
+@media (max-width:640px){
+  #planner .planner-actions{padding:10px!important;gap:10px!important;border-radius:20px!important;margin:14px 2px 4px!important}
+  #planner .planner-actions .btn{min-height:52px;font-size:1.02rem}
+}
+
+/* ---------- V208: real day photos + orange edit progress ---------- */
+.day-photo.tcn-photo{background-size:cover!important;background-position:center!important;position:relative}
+.day-photo.tcn-photo > span{display:none}
+.day-photo.tcn-photo > b{position:absolute;bottom:8px;inset-inline-start:8px;min-width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.92);color:var(--tcn-sea-3);font-size:1rem}
+.tcn-credit{position:absolute;bottom:4px;inset-inline-end:6px;font-size:.62rem;color:#fff!important;opacity:.85;text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tcn-day-hero{position:relative;height:190px;border-radius:18px;margin:0 0 14px;background:linear-gradient(135deg,var(--tcn-sea-2),var(--tcn-sea-3)) center/cover;overflow:hidden}
+.tcn-day-hero.tcn-photo{background-size:cover!important;background-position:center!important}
+@media (max-width:640px){.tcn-day-hero{height:150px}}
+#tcnEditBar{position:fixed;top:0;inset-inline:0;z-index:2000;padding:8px 14px 10px;background:linear-gradient(180deg,rgba(255,250,243,.98),rgba(255,250,243,.92));box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;gap:6px}
+#tcnEditBar[hidden]{display:none}
+#tcnEditBar .tcn-eb-track{height:10px;border-radius:999px;background:#ffe3d6;overflow:hidden}
+#tcnEditBar .tcn-eb-track i{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#ff7a45,#f04e23);transition:width .4s ease}
+#tcnEditBar span{font-weight:800;color:#a8320e;font-size:.92rem;text-align:center}
