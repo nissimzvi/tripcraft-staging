@@ -299,7 +299,7 @@
   }
 
   /* ---------- 13. Real photos for each day (Wikipedia, free-licence images only) ---------- */
-  var IMG_KEY = 'tcn_dayimg_v2', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
+  var IMG_KEY = 'tcn_dayimg_v3', PHOTO_V = 'v3:', imgCache = {}; try { imgCache = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) { imgCache = {}; }
   var SKIP_RE = /נחית|טיס|שדה התעופה|נמל התעופה|טרמינל|airport|terminal|flight|ארוח|מסעד|צהריים|ערב טוסקנ|בוקר|צ['׳]ק|התמקמות|מלון|לינה|check.?in|check.?out|hotel|lunch|dinner|breakfast|meal|נסיעה|drive|רכב|car rental|השכרת|תדלוק|החזרת|מנוחה|rest/i;
   function photoQueries(day) {
     var stops = (day && day.stops) || [], pick = stops.filter(function (s) { return !SKIP_RE.test((s.name || '') + ' ' + (s.place || '')); });
@@ -309,9 +309,14 @@
       var sc = function (x) { var txt = (x.name || '') + ' ' + (x.place || ''); return titleWords.filter(function (w) { return txt.indexOf(w) >= 0; }).length; };
       return sc(b) - sc(a);
     });
-    var s = pick[0] || stops[0]; if (!s) return [];
-    var q = [], mq = String(s.mapQuery || '').trim();
-    if (mq) { q.push(['en', mq.split(',').slice(0, 2).join(',')]); q.push(['en', mq.split(',')[0]]); }
+    var s = pick[0]; var q = [];
+    if (!s) { // a travel/airport day: show the town where the day is spent instead of a terminal
+      var town = String(day.lodging || '').split(/[,–\-(]/)[0].trim() || String((stops[0] || {}).place || '').split(',').slice(-2, -1).join('').trim();
+      if (town) q.push([/[\u0590-\u05FF]/.test(town) ? 'he' : 'en', town]);
+      return q;
+    }
+    var mq = String(s.mapQuery || '').trim();
+    if (mq) { q.push(['en', mq.split(',')[0].trim()]); q.push(['en', mq.split(',').slice(0, 2).join(',')]); }
     var he = String(s.name || s.place || '').split(/[,–\-(]/)[0].trim();
     if (he) q.push([/[\u0590-\u05FF]/.test(he) ? 'he' : 'en', he]);
     if (day.lodging) q.push([/[\u0590-\u05FF]/.test(day.lodging) ? 'he' : 'en', String(day.lodging).split(/[,–\-(]/)[0].trim()]);
@@ -323,19 +328,21 @@
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var pages = (j && j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
       pages.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
-      var hit = pages.find(function (p) { return p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300; });
+      var ok = function (p) { return p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) && (p.thumbnail.width || 0) >= 300; };
+      var words = String(q).toLowerCase().split(/[\s,]+/).filter(function (w) { return w.length > 3; });
+      var hit = pages.find(function (p) { return ok(p) && words.some(function (w) { return String(p.title || '').toLowerCase().indexOf(w) >= 0; }); }) || pages.find(ok);
       var val = hit ? hit.thumbnail.source + '|' + (hit.fullurl || '') + '|' + hit.title : '';
       imgCache[key] = val; try { localStorage.setItem(IMG_KEY, JSON.stringify(imgCache)); } catch (e) {}
       return val;
     }).catch(function () { return ''; });
   }
   function photoFor(day) {
-    if (day && day.photo) return Promise.resolve(day.photo);          // saved with the trip -> instant
+    if (day && day.photo && day.photo.indexOf(PHOTO_V) === 0) return Promise.resolve(day.photo.slice(PHOTO_V.length)); // saved with the trip -> instant
     var qs = photoQueries(day);
     // all candidate searches at once; the best-ranked hit wins
     return Promise.all(qs.map(function (q) { return wikiImage(q[0], q[1]); })).then(function (vals) {
       var v = vals.find(function (x) { return !!x; }) || '';
-      if (v && day) { day.photo = v; photoDirty = true; schedulePhotoSave(); }
+      if (v && day) { day.photo = PHOTO_V + v; photoDirty = true; schedulePhotoSave(); }
       return v;
     });
   }
