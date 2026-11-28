@@ -8,6 +8,7 @@
   if (window.TC_NEW) return;
   window.TC_NEW = { version: '200' };
   var HE = (document.documentElement.lang || 'he').indexOf('en') !== 0;
+  var NEW_TRIP_RE;
   function t(he, en) { return HE ? he : en; }
   function $(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -48,7 +49,7 @@
   }
   function openPlannerFor(iso) {
     var d = DEST.find(function (x) { return x.iso === iso; }); if (!d) return;
-    try { if (window.tcStartCleanTripGuest) window.tcStartCleanTripGuest(); } catch (e) {}
+    resetWizard();
     location.hash = '#planner';
     setTimeout(function () {
       var val = countryValue(iso) || d.he;
@@ -114,6 +115,7 @@
     if (!a || me() || a.closest('#planner')) return;
     // guests may open the planner; sign-in is requested only when building
     e.preventDefault(); e.stopImmediatePropagation();
+    if (window.tcnIsNewTripLink && window.tcnIsNewTripLink(a)) window.tcnResetWizard();
     location.hash = '#planner';
     try { window.tcMenu && window.tcMenu(false); } catch (x) {}
   }, true);
@@ -216,17 +218,74 @@
     var b = $('plannerBuild'); if (b) b.click(); // same flow as the bottom button
   });
 
+  /* ---------- 10. New trip = a completely clean wizard ---------- */
+  function resetWizard() {
+    try { localStorage.removeItem('tripcraft_planner_draft_v57'); localStorage.removeItem('tc_v170_ai_notes'); } catch (e) {}
+    try { if (window.planner) { planner.draft = null; planner.currentTripId = null; planner.step = 1; } } catch (e) {}
+    try { plannerStep1Part = 1; } catch (e) {}
+    var root = $('planner'); if (!root) return;
+    // every field back to the value written in the page (name, dates, times, airports, notes, choices, travellers)
+    [].forEach.call(root.querySelectorAll('input, textarea, select, output'), function (f) {
+      if (f.closest('#plannerResult')) return;
+      if (f.tagName === 'SELECT') { [].forEach.call(f.options, function (o) { o.selected = o.defaultSelected; }); }
+      else if (f.tagName === 'OUTPUT') { f.textContent = f.defaultValue; }
+      else if (f.type === 'checkbox' || f.type === 'radio') { f.checked = f.defaultChecked; }
+      else if (f.type !== 'button' && f.type !== 'submit' && f.type !== 'file') { f.value = f.defaultValue || ''; }
+    });
+    // countries added from the search box are removed completely
+    [].forEach.call(root.querySelectorAll('#countryChoices input'), function (x) { if (!x.defaultChecked) x.checked = false; });
+    var notes = $('tcAiNotes'); if (notes) { notes.value = ''; notes.dispatchEvent(new Event('input', { bubbles: true })); }
+    [].forEach.call(root.querySelectorAll('input, textarea, select'), function (f) { try { f.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {} });
+    try { window.tcRenderMustChips && window.tcRenderMustChips(); } catch (e) {}
+    [].forEach.call(root.querySelectorAll('#travelerBands .traveler-band'), function (card) { var o = card.querySelector('output'); if (o) o.textContent = card.dataset.band === 'adult' ? '2' : '0'; });
+    try { typeof syncTravelerBands === 'function' && syncTravelerBands(); } catch (e) {}
+    try { plannerShowStep(1); } catch (e) {}
+    try { showPlannerStep1Part(1); } catch (e) {}
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  window.tcnResetWizard = resetWizard;
+  function isNewTripLink(a) { return a.hasAttribute('data-tc-new-trip') || a.hasAttribute('data-tcn-plan') || a.matches('#account .btn.planner-color, #account [onclick*="tcStartCleanTrip"]') || NEW_TRIP_RE.test((a.textContent || '').replace(/\s+/g, ' ').trim()); }
+  window.tcnIsNewTripLink = isNewTripLink;
+  NEW_TRIP_RE = /בנה טיול חדש|טיול חדש|Build a (new )?trip|New trip|^\s*\+?\s*תכנון\s*$/i;
+  window.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#planner"], [data-tc-new-trip], [data-tcn-plan], #account .btn.planner-color, #account [onclick*="tcStartCleanTrip"]');
+    if (!a || a.closest('#planner') || !isNewTripLink(a)) return;
+    resetWizard(); // explicit "new trip" buttons always start clean
+  }, true);
+  // after a build was sent, the wizard is cleared so the next trip starts from zero
+  window.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#plannerBuild') && me()) ss('tcn_reset_after_build', '1'); }, true);
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#account' && ss('tcn_reset_after_build') === '1') { ss('tcn_reset_after_build', null); setTimeout(resetWizard, 300); }
+  });
+
+  /* ---------- 11. Sign-in button at the top of every page ---------- */
+  function authButton() {
+    var host = document.querySelector('header .lang-switch') || document.querySelector('header nav') || document.querySelector('header');
+    if (!host) return;
+    var b = $('tcnAuthBtn');
+    if (!b) {
+      b = document.createElement('a'); b.id = 'tcnAuthBtn'; b.className = 'tcn-auth-btn';
+      host.parentNode.insertBefore(b, host);
+    }
+    var u = me(), first = u && (u.firstName || u.first_name || '');
+    var small = window.matchMedia && window.matchMedia('(max-width:640px)').matches;
+    var want = u ? '#account' : '#login', label = u ? ('👤 ' + (small ? '' : (first || t('החשבון שלי', 'My account')))).trim() : ('🔑 ' + (small ? t('כניסה', 'Sign in') : t('התחברות', 'Sign in')));
+    if (b.getAttribute('href') !== want) b.setAttribute('href', want);
+    if (b.textContent !== label) b.textContent = label;
+    b.setAttribute('aria-label', u ? t('החשבון שלי', 'My account') : t('התחברות או הרשמה', 'Sign in or sign up'));
+  }
+
   /* ---------- boot ---------- */
   function wrapRender() {
     var orig = window.renderPlannerDraft; if (typeof orig !== 'function' || orig.__tcn) return;
     var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); } catch (e) { console.warn('TCN extras', e); } return r; };
     w.__tcn = true; window.renderPlannerDraft = w; try { renderPlannerDraft = w; } catch (e) {}
   }
-  function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); }
+  function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); }
   function boot() {
     wrapRender(); tick();
     window.addEventListener('hashchange', function () { setTimeout(tick, 120); setTimeout(tick, 900); });
-    setInterval(syncGuestNote, 2000);
+    setInterval(function () { syncGuestNote(); authButton(); }, 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

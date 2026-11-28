@@ -263,3 +263,16 @@ html[dir="ltr"] #account .tc-trip-pending{background:radial-gradient(circle at 9
 .tc-home-section-head span{color:#a8320e!important;background:#ffe9e0!important}
 .tc-home-section-head p{color:#3f4f5b!important}
 .tc-home-content,#mainApp section.panel{background:rgba(255,250,243,.94)!important}
+
+/* ---------- V206: sign-in button at the top ---------- */
+.tcn-auth-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;background:var(--tcn-sea);color:#fff!important;font-weight:800;font-size:.92rem;text-decoration:none!important;white-space:nowrap;box-shadow:0 6px 14px rgba(11,95,165,.25);margin-inline:6px}
+.tcn-auth-btn:hover{background:var(--tcn-sea-3)}
+@media (max-width:640px){.tcn-auth-btn{min-height:34px;padding:0 12px;font-size:.85rem;margin-inline:4px}}
+/* header on phones: keep the logo, compact sign-in */
+header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min-width:44px}
+@media (max-width:640px){
+  header .brand{min-width:0;flex-shrink:1}
+  header .brand .tc-brand-text,header .brand > div > b,header .brand strong{font-size:1rem}
+  header .brand small{display:none}
+}
+@media (max-width:420px){header .brand > a + div,header .brand .brand-text{display:none}}
