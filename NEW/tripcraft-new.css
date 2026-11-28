@@ -276,3 +276,7 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
   header .brand small{display:none}
 }
 @media (max-width:420px){header .brand > a + div,header .brand .brand-text{display:none}}
+/* flag images (Windows) */
+.tcn-flag{display:inline-block;width:1.25em;height:auto;vertical-align:-0.15em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.tcn-stamp-flag .tcn-flag{width:2.1rem;border-radius:4px}
+#account .tc-trip-art .tcn-flag{width:34px;border-radius:4px}

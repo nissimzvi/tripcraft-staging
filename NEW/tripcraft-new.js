@@ -275,13 +275,36 @@
     b.setAttribute('aria-label', u ? t('החשבון שלי', 'My account') : t('התחברות או הרשמה', 'Sign in or sign up'));
   }
 
+  /* ---------- 12. Flags on Windows (no flag emoji there): real flag images ---------- */
+  var NEEDS_FLAG_IMG = /Windows/i.test(navigator.userAgent || '');
+  var FLAG_RE = /([\uD83C][\uDDE6-\uDDFF]){2}/g;
+  function flagImg(pair) {
+    var cps = Array.from(pair).map(function (c) { return c.codePointAt(0) - 127397; });
+    var cc = String.fromCharCode.apply(null, cps).toLowerCase();
+    return '<img class="tcn-flag" src="https://flagcdn.com/w40/' + cc + '.png" srcset="https://flagcdn.com/w80/' + cc + '.png 2x" width="24" height="18" alt="" loading="lazy">';
+  }
+  function flagsToImages(root) {
+    if (!NEEDS_FLAG_IMG || !root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+    while ((n = w.nextNode())) { FLAG_RE.lastIndex = 0; if (FLAG_RE.test(n.nodeValue) && !n.parentNode.closest('textarea,input,option,script,style,title')) list.push(n); }
+    list.forEach(function (tn) {
+      var span = document.createElement('span'); span.className = 'tcn-flag-wrap';
+      span.innerHTML = esc(tn.nodeValue).replace(FLAG_RE, function (m) { return flagImg(m); });
+      tn.parentNode.replaceChild(span, tn);
+    });
+  }
+  if (NEEDS_FLAG_IMG) {
+    var flagTimer = 0;
+    new MutationObserver(function () { clearTimeout(flagTimer); flagTimer = setTimeout(function () { flagsToImages(document.body); }, 120); }).observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true });
+  }
+
   /* ---------- boot ---------- */
   function wrapRender() {
     var orig = window.renderPlannerDraft; if (typeof orig !== 'function' || orig.__tcn) return;
     var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); } catch (e) { console.warn('TCN extras', e); } return r; };
     w.__tcn = true; window.renderPlannerDraft = w; try { renderPlannerDraft = w; } catch (e) {}
   }
-  function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); }
+  function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); flagsToImages(document.body); }
   function boot() {
     wrapRender(); tick();
     window.addEventListener('hashchange', function () { setTimeout(tick, 120); setTimeout(tick, 900); });
