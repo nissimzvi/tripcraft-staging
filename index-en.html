@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Secular+One&display=swap">
 <link rel="stylesheet" href="tripcraft-v160.css?v=160">
 <link rel="stylesheet" href="tripcraft-v170.css?v=200">
-<link rel="stylesheet" href="tripcraft-new.css?v=215">
+<link rel="stylesheet" href="tripcraft-new.css?v=216">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -350,7 +350,7 @@
  </article>
  </div>
 </section>
-</main><footer><span>© 2026 TripCraft · V216</span><span class="footer-links"><a href="#legal" data-he="פרטיות" data-en="Privacy">פרטיות</a><a href="#legal" data-he="תקנון" data-en="Terms">תקנון</a><a href="#legal" data-he="נגישות" data-en="Accessibility">נגישות</a></span></footer></div><div id="tcA11yPanel" class="a11y-panel" role="dialog" aria-label="אפשרויות נגישות"><h3 data-he="נגישות" data-en="Accessibility">נגישות</h3><div class="a11y-grid"><button class="btn soft" type="button" id="tcTextPlus" data-he="הגדל טקסט" data-en="Larger Text">הגדל טקסט</button><button class="btn soft" type="button" id="tcContrast" data-he="ניגודיות" data-en="Contrast">ניגודיות</button><button class="btn soft" type="button" id="tcUnderline" data-he="הדגש קישורים" data-en="Underline Links">הדגש קישורים</button><button class="btn soft" type="button" id="tcA11yReset" data-he="איפוס" data-en="Reset">איפוס</button></div><div style="margin-top:10px"><a href="#legal" data-he="הצהרת נגישות מלאה" data-en="Full accessibility statement">הצהרת נגישות מלאה</a></div></div>
+</main><footer><span>© 2026 TripCraft · V217</span><span class="footer-links"><a href="#legal" data-he="פרטיות" data-en="Privacy">פרטיות</a><a href="#legal" data-he="תקנון" data-en="Terms">תקנון</a><a href="#legal" data-he="נגישות" data-en="Accessibility">נגישות</a></span></footer></div><div id="tcA11yPanel" class="a11y-panel" role="dialog" aria-label="אפשרויות נגישות"><h3 data-he="נגישות" data-en="Accessibility">נגישות</h3><div class="a11y-grid"><button class="btn soft" type="button" id="tcTextPlus" data-he="הגדל טקסט" data-en="Larger Text">הגדל טקסט</button><button class="btn soft" type="button" id="tcContrast" data-he="ניגודיות" data-en="Contrast">ניגודיות</button><button class="btn soft" type="button" id="tcUnderline" data-he="הדגש קישורים" data-en="Underline Links">הדגש קישורים</button><button class="btn soft" type="button" id="tcA11yReset" data-he="איפוס" data-en="Reset">איפוס</button></div><div style="margin-top:10px"><a href="#legal" data-he="הצהרת נגישות מלאה" data-en="Full accessibility statement">הצהרת נגישות מלאה</a></div></div>
 
 
 <div id="tcCalendarModal" class="tc-calendar-modal" aria-hidden="true">
@@ -857,7 +857,7 @@ function tcIsAdmin(){const u=tcCustomer();return !!u?.isAdmin;}
 function applyPageFocus(){
  let rawHash=(location.hash||'#home').replace('#','');const protectedPages=new Set(['trips','hotels','import','cart','account']);
  if(rawHash.startsWith('trip/')){const tid=decodeURIComponent(rawHash.slice(5));if(!tcCustomer()){sessionStorage.setItem('tc_pending_trip_id',tid);sessionStorage.setItem('tc_return_after_login','#account');rawHash='login';if(location.hash!=='#login')history.replaceState(null,'','#login');}else{setTimeout(()=>tcOpenPurchasedTrip(tid),0);rawHash='account';}}
- let page=rawHash.split('?')[0]||'home';const pages=['home','how','trips','hotels','planner','import','pricing','cart','login','account','legal'];if(!pages.includes(page))page='home';
+ let page=rawHash.split('?')[0]||'home';const pages=['home','how','trips','hotels','planner','import','pricing','cart','login','account','legal','ride'];if(!pages.includes(page))page='home';
  if(protectedPages.has(page)&&!tcCustomer()){sessionStorage.setItem('tc_return_after_login','#'+page);page='login';if(location.hash!=='#login')history.replaceState(null,'','#login');}
  if(page==='admin'&&!tcIsAdmin()){page='login';if(location.hash!=='#login')history.replaceState(null,'','#login');setTimeout(()=>{const x=document.getElementById('tcOtpDemo');if(x)x.innerHTML='🔒 Admin is available to admin users only.';},0);}
  const app=document.getElementById('mainApp');app.classList.add('page-focus');app.dataset.page=page;window.scrollTo({top:0,behavior:'instant'});if(window.tcRouteRefresh)window.tcRouteRefresh(page);
@@ -1409,8 +1409,8 @@ document.querySelectorAll('.ac-picked-note').forEach(x=>x.remove());document.que
 </nav>
 <!-- V170: review before production deployment -->
 <script src="tripcraft-v160.js?v=214"></script>
-<script src="tripcraft-v170.js?v=218"></script>
-<script src="tripcraft-new.js?v=227"></script>
+<script src="tripcraft-v170.js?v=219"></script>
+<script src="tripcraft-new.js?v=228"></script>
 <script src="tripcraft-i18n-en.js?v=213"></script>
 <script src="tripcraft-analytics.js?v=160"></script>
 </body></html>
