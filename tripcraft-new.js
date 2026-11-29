@@ -704,7 +704,7 @@
    * "From (my location) -> to, out via ..., back via ... -> home": the places are found on the map (OpenStreetMap
    * search), BRouter draws the real path on trails, the map shows it, and one tap opens navigation. */
   function toast(m, k) { try { window.tcToast && window.tcToast(m, k); } catch (e) {} }
-  var RIDE_KEY = 'tcn_ride_last', RIDE_SAVED = 'tcn_ride_saved', GEO_KEY = 'tcn_geo_cache';
+  var RIDE_KEY = 'tcn_ride_last', RIDE_SAVED = 'tcn_ride_saved', GEO_KEY = 'tcn_geo_cache2';
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   var geoCache = ls(GEO_KEY) || {};
   var lastGeo = 0;
@@ -714,9 +714,13 @@
     if (geoCache[key]) return Promise.resolve(geoCache[key]);
     var wait = Math.max(0, lastGeo + 1100 - Date.now()); lastGeo = Date.now() + wait; // OpenStreetMap search: one request a second
     var vb = near ? '&viewbox=' + (near.lon - 0.6) + ',' + (near.lat + 0.6) + ',' + (near.lon + 0.6) + ',' + (near.lat - 0.6) : '';
-    return new Promise(function (r) { setTimeout(r, wait); }).then(function () {
-      return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=' + (HE ? 'he' : 'en') + vb + '&q=' + encodeURIComponent(q));
-    }).then(function (r) { return r.json(); }).then(function (a) {
+    var url = function (cc) { return 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=' + (HE ? 'he' : 'en') + vb + (cc ? '&countrycodes=' + cc : '') + '&q=' + encodeURIComponent(q); };
+    // in Hebrew, places in Israel first ("קדימה" is the town in the Sharon, not a village abroad); anywhere else if nothing is found
+    var cc = HE || (near && near.lat > 29 && near.lat < 33.5 && near.lon > 34 && near.lon < 36) ? 'il' : '';
+    return new Promise(function (r) { setTimeout(r, wait); }).then(function () { return fetch(url(cc)); }).then(function (r) { return r.json(); }).then(function (a) {
+      if ((a && a[0]) || !cc) return a;
+      return new Promise(function (r) { setTimeout(r, 1100); }).then(function () { lastGeo = Date.now(); return fetch(url('')); }).then(function (r) { return r.json(); });
+    }).then(function (a) {
       if (!a || !a[0]) return null;
       var hit = { q: q, name: String(a[0].display_name || q).split(',').slice(0, 3).join(','), lat: +a[0].lat, lon: +a[0].lon };
       geoCache[key] = hit; ls(GEO_KEY, geoCache); return hit;
@@ -833,7 +837,11 @@
         var out = all.filter(function (x) { return x[0] === 'out'; }).map(function (x) { return x[1]; }), to = all.filter(function (x) { return x[0] === 'to'; })[0][1], back = all.filter(function (x) { return x[0] === 'back'; }).map(function (x) { return x[1]; });
         var pts = [start].concat(out, [to], f.ret ? back.concat([start]) : []);
         var profile = f.type === 'road' ? 'fastbike' : f.type === 'gravel' ? 'trekking' : 'mtb';
+        // a point found in the wrong place (a namesake far away) is caught before routing
+        var far = pts.filter(function (p) { return km(pts[0], p) > 150; });
+        if (far.length) { res.innerHTML = '<p>⚠️ ' + t('נקודה רחוקה מדי מנקודת היציאה: ', 'A point is too far from the start: ') + '<b>' + esc(far.map(function (p) { return (p.q || '') + ' (' + p.name + ')'; }).join(', ')) + '</b>. ' + t('הוסיפו את שם העיר או האזור.', 'Add the city or region.') + '</p>'; return; }
         return routeWithRetry(pts, profile).then(function (rt) {
+          if (!(rt.km > 0.2)) throw new Error('EMPTY_ROUTE');
           var arrow = t(' ← ', ' → '), title = (f.from || t('המיקום שלי', 'My location')) + arrow + f.to + (f.ret ? arrow + t('חזרה', 'back') : '');
           var route = { waypoints: pts, coords: rt.coords, km: rt.km, ascend: rt.ascend, loop: f.ret, title: title };
           var oaProf = 'bicycle';
