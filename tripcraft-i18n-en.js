@@ -37,7 +37,7 @@
     'תחבורה ציבורית': 'Public transport', 'הליכה': 'Walking', 'טיסות פנימיות': 'Domestic flights', 'מעבורת / שייט': 'Ferry / boat', 'מונית / הסעה': 'Taxi / transfer',
     'אורך יום טיול': 'Day length', 'נופים וטבע': 'Scenery & nature', 'עיירות וכפרים': 'Towns & villages', 'אגמים ומפלים': 'Lakes & waterfalls', 'ערים': 'Cities',
     'קולינריה': 'Culinary', 'גסטרונומיה': 'Gastronomy', 'שופינג': 'Shopping', 'אטרקציות ואדרנלין': 'Attractions & adrenaline', 'תרבות ומוזיאונים': 'Culture & museums', 'הליכות': 'Walks',
-    'חוף': 'Beach', 'טיולים רגליים': 'Hiking', 'ספורט אתגרי': 'Extreme sports', 'פארקי מים ואטרקציות לילדים': 'Water parks & kids attractions', 'ספורט מים': 'Water sports',
+    'חוף': 'Beach', 'טיולים רגליים': 'Hiking', 'רכיבת אופניים': 'Cycling', 'ספורט אתגרי': 'Extreme sports', 'פארקי מים ואטרקציות לילדים': 'Water parks & kids attractions', 'ספורט מים': 'Water sports',
     'שייט': 'Boat trips', 'היסטוריה וטירות': 'History & castles', 'תיאטרון ומופעים': 'Theatre & shows', 'צילום': 'Photography', 'ספא ובריאות': 'Spa & wellness', 'חיי לילה': 'Nightlife', 'יין': 'Wine',
     '4. תרצו ש-TripCraft יתכנן גם את הלינה?': '4. Should TripCraft plan your stays too?', 'מה תרצו לעשות עם הלינה?': 'What would you like to do about lodging?',
     'כן — תציע ותתכנן לינה': 'Yes — suggest and plan stays', 'כבר יש לי מקומות לינה': 'I already have lodging', 'אחליט ואוסיף אחר כך': 'I’ll decide later', 'לא — דלג על שלב הלינה': 'No — skip lodging',

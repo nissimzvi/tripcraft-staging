@@ -23,7 +23,7 @@
   }, true);
   // EN toggle on the Hebrew page: load the full English dictionary too
   if (!HE && !window.TC_I18N_EN && ![].some.call(document.scripts, function (x) { return /tripcraft-i18n-en\.js/.test(x.src); })) {
-    try { var i18s = document.createElement('script'); i18s.src = 'tripcraft-i18n-en.js?v=200'; document.head.appendChild(i18s); } catch (e) {}
+    try { var i18s = document.createElement('script'); i18s.src = 'tripcraft-i18n-en.js?v=213'; document.head.appendChild(i18s); } catch (e) {}
   }
   function t(he, en) { return HE ? he : en; }
   function $(id) { return document.getElementById(id); }
@@ -577,9 +577,13 @@
   /* ================================================================
    * 6. AI requests: send the full profile + strict instructions; progress phases
    * ================================================================ */
+  // V213: cycling – chosen as an interest, or written anywhere in the traveller's notes
+  var BIKE_RE = /אופני|bike|biking|cycl|bicycl/i;
+  function wantsCycling(p) { try { return BIKE_RE.test([].concat(p.interests || []).join(' ') + ' ' + (p.aiNotes || '') + ' ' + (p.free || '') + ' ' + ($('tcAiNotes') ? $('tcAiNotes').value : '') + ' ' + ($('plFree') ? $('plFree').value : '')); } catch (e) { return false; } }
+  var CYCLING_RULE = 'CYCLING: the traveler wants to ride bicycles. Include real cycling routes (at least one; more when the trip and the area suit it): a named, existing bike path or trail that suits this group (family-friendly and mostly flat when there are children or seniors, unless the traveler asked for sport riding). For each ride add stops in this order: (1) a real bike / e-bike rental shop near the start, with its town; (2) the ride itself – in the description give start and end points, length in km, difficulty and total climb, surface (paved / gravel / dirt), estimated riding time and where to stop on the way; map_query = the trailhead as named on Google Maps; (3) the end point or a return option. If the traveler described a specific ride in ai_notes or notes, build exactly that ride. Book ahead e-bikes in high season (start that stop\'s notes with the book-ahead prefix).';
   function strictInstructions(p) {
     var dom = false; try { dom = isDomestic(); } catch (e) {}
-    return (dom ? ['This is a DOMESTIC trip inside Israel for travelers who live in Israel: there are NO flights and NO airports. Day 1 starts from home in the morning and the last day ends back home; plan by car or the chosen transport, with realistic Israeli driving times, Shabbat/holiday opening hours and kosher-friendly options when relevant.'] : []).concat([
+    return (wantsCycling(p) ? [CYCLING_RULE] : []).concat(dom ? ['This is a DOMESTIC trip inside Israel for travelers who live in Israel: there are NO flights and NO airports. Day 1 starts from home in the morning and the last day ends back home; plan by car or the chosen transport, with realistic Israeli driving times, Shabbat/holiday opening hours and kosher-friendly options when relevant.'] : []).concat([
       'Follow every user selection exactly. Do not add countries, regions or activities the user excluded.',
       'Use ONLY the transport modes listed in transport. Respect max_daily_drive, comfortable_walking, pace and day_length on every day.',
       'Every item in must_see must appear in the itinerary. Never include anything matching avoid.',
@@ -609,6 +613,11 @@
             // edits / rain / verify / hotels of an existing trip: use the preferences saved with THAT trip
             var dd = draft(), pp = dd && dd.plannerProfile;
             if (pp) { body.trip.preferences = Object.assign({}, pp, { ai_notes: pp.aiNotes || '' }); body.trip.ai_notes = pp.aiNotes || ''; body.trip.strict_instructions = strictInstructions(pp); }
+          }
+          // an edit request that asks for cycling ("add a bike day") gets the full cycling rules too
+          if (body.trip && typeof body.trip === 'object' && !isBuild && BIKE_RE.test(String(body.instruction || body.request || body.message || body.text || ''))) {
+            var si = Array.isArray(body.trip.strict_instructions) ? body.trip.strict_instructions : (body.trip.strict_instructions = []);
+            if (si.indexOf(CYCLING_RULE) < 0) si.unshift(CYCLING_RULE);
           }
           if (body.trip && typeof body.trip === 'object' && isBuild && document.querySelector('.planner-step[data-step="1"]')) {
             {
@@ -1551,7 +1560,7 @@
   }
   function boot() {
     relabelCountryChips(); observeAccount(); buildNotesCard(); resumeJobs(); setupA11y();
-    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V212'); });
+    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V213'); });
     enhanceCountrySearch(); enhanceMustField(); fixSubnav(); watchCalendar(); wireSave(); wrapInvoke(); decorateDateDisplays();
     ['plStart', 'plEnd'].forEach(function (id) { var el = $(id); if (el && !el.dataset.v170) { el.dataset.v170 = '1'; el.addEventListener('change', function () { decorateDateDisplays(); renderFlightContext(); }); } });
     try { var cur = plannerStep1Part; showPartSilently(cur); } catch (e) {}
