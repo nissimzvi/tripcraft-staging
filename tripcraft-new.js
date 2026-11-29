@@ -223,6 +223,7 @@
     try { localStorage.removeItem('tripcraft_planner_draft_v57'); localStorage.removeItem('tc_v170_ai_notes'); } catch (e) {}
     try { if (window.planner) { planner.draft = null; planner.currentTripId = null; planner.step = 1; } } catch (e) {}
     try { plannerStep1Part = 1; } catch (e) {}
+    try { ss('tcn_bike_mode', null); document.body.classList.remove('tcn-bike-mode'); } catch (e) {}
     var root = $('planner'); if (!root) return;
     // close the previous trip's result view (title, save, notes, share, days) – otherwise it stays on top of the wizard
     var res = $('plannerResult'); if (res) res.classList.remove('show');
@@ -461,13 +462,249 @@
     hero.style.display = '';
   }
 
+
+  /* ---------- 14. Bike-route trips (V214) ----------
+   * Step "destination" offers: regular trip / bike routes. In bike mode the wizard asks only
+   * destination + region, dates (+ flights abroad) and the bike: road / mountain, electric or not,
+   * level and daily distance – then goes straight to the summary. The AI plans one real ride per day. */
+  var BIKE = {
+    type: [['mtb', '🚵', 'אופני שטח', 'Mountain bike'], ['road', '🚴', 'אופני כביש', 'Road bike'], ['gravel', '🛤️', 'גראבל / שבילים מעורבים', 'Gravel / mixed paths']],
+    power: [['ebike', '⚡', 'חשמליים', 'Electric'], ['acoustic', '💪', 'לא חשמליים', 'Non-electric']],
+    level: [['easy', '🙂', 'קלה – גם למתחילים ומשפחות', 'Easy – beginners & families'], ['medium', '😊', 'בינונית', 'Moderate'], ['hard', '🔥', 'מאתגרת', 'Challenging']],
+    km: [['20', '', 'עד 20 ק"מ ביום', 'Up to 20 km a day'], ['40', '', '20–40 ק"מ', '20–40 km'], ['70', '', '40–70 ק"מ', '40–70 km'], ['100', '', '70+ ק"מ', '70+ km']]
+  };
+  var BIKE_KEY = 'tcn_bike_mode';
+  function bikeOn() { return ss(BIKE_KEY) === '1'; }
+  function bikeVal(name, def) { var x = document.querySelector('#tcnBikePanel input[name="tcnBike_' + name + '"]:checked'); return x ? x.value : def; }
+  function bikeLabel(name, v) { var o = BIKE[name].find(function (x) { return x[0] === v; }); return o ? t(o[2], o[3]) : v; }
+  window.tcBikePrefs = function () {
+    if (!bikeOn()) return null;
+    return { mode: 'bike', type: bikeVal('type', 'mtb'), power: bikeVal('power', 'ebike'), level: bikeVal('level', 'medium'), km: bikeVal('km', '40') };
+  };
+  window.tcBikeRule = function (b, region) {
+    if (!b || b.mode !== 'bike') return '';
+    var type = { mtb: 'MOUNTAIN BIKE (off-road: single tracks, forest and dirt trails)', road: 'ROAD BIKE (paved roads only – quiet roads, shoulders and traffic notes)', gravel: 'GRAVEL / mixed paths (dirt roads and paved paths)' }[b.type] || b.type;
+    var lvl = { easy: 'EASY – beginners and families, little climbing, no technical sections', medium: 'MODERATE – some climbs, easy technical parts', hard: 'CHALLENGING – long climbs and technical sections for experienced riders' }[b.level] || b.level;
+    var km = { '20': 'up to 20 km', '40': '20–40 km', '70': '40–70 km', '100': '70 km or more' }[b.km] || b.km + ' km';
+    return 'BIKE TRIP MODE – this whole trip is a CYCLING trip, not a sightseeing trip. Bike: ' + type + ', ' + (b.power === 'ebike' ? 'ELECTRIC (e-bike)' : 'NON-electric') + '. Level: ' + lvl + '. Riding per day: ' + km + '.' + (region ? ' Region: ' + region + '.' : '') +
+      ' For EVERY day recommend one real, existing, named ride in or near the region (two short rides only when they connect well); never repeat a ride. Stops for each day, in order:' +
+      ' (1) the start point – a real parking lot, trailhead or train station, with its town; map_query = that start point as named on Google Maps;' +
+      ' (2) the ride itself as one stop: say if it is a loop or one-way, length in km, total climb in metres, surface, technical difficulty' + (b.type === 'mtb' ? ', the names of the single tracks / trail sections' : b.type === 'road' ? ', the roads used and traffic / shoulder notes' : '') + ', water and shade points, estimated riding time at this level and the best start hour (early morning in hot months);' +
+      ' (3) a café or lunch stop on the route or at the end;' +
+      ' (4) a real bike shop near the start for rental' + (b.power === 'ebike' ? ' of e-bikes and charging' : '') + ' or repairs (rental only if they need bikes).' +
+      (b.power === 'ebike' ? ' Check that the ride fits a typical e-bike battery (about 60–80 km off-road, more on roads) and mention where to charge.' : '') +
+      ' Ignore sightseeing interests, museums and shopping. Use only real trails known to riders' + ' (in Israel for example the marked bike trails of KKL-JNF forests, the Sharon, Carmel, Galilee, Golan and Negev – with their real names).' +
+      ' If the trip is a single day it is a day ride: no lodging (overnight_location = "home" in the trip language). Lodging: on a trip inside Israel the riders may sleep at home when the rides are near the center; otherwise recommend lodging near the next day\'s start. Safety: helmet, water amount by the season, and do not ride alone off-road.';
+  };
+  function chips(name, list, def) {
+    return '<div class="choice-grid tcn-bike-grid" role="radiogroup">' + list.map(function (o) {
+      return '<label><input type="radio" name="tcnBike_' + name + '" value="' + o[0] + '"' + (o[0] === def ? ' checked' : '') + '> ' + (o[1] ? '<span class="interest-emoji">' + o[1] + '</span>' : '') + t(o[2], o[3]) + '</label>';
+    }).join('') + '</div>';
+  }
+  function setBikeMode(on) {
+    ss(BIKE_KEY, on ? '1' : null);
+    document.body.classList.toggle('tcn-bike-mode', !!on);
+    [].forEach.call(document.querySelectorAll('#tcnTripMode input'), function (x) { x.checked = (x.value === 'bike') === !!on; });
+    var panel = $('tcnBikePanel'); if (panel) panel.hidden = !on;
+    // the cycling interest goes with it, so the summary and the AI see it too
+    var ci = document.querySelector('#interestChoices input[value="רכיבת אופניים"]'); if (ci && on && !ci.checked) { ci.checked = true; ci.dispatchEvent(new Event('change', { bubbles: true })); }
+    renderBikeSummary();
+  }
+  window.tcnSetBikeMode = setBikeMode;
+  // V215: bike rides in Israel are usually one day – the return date follows the start date (it can still be changed)
+  function bikeDayDefault() {
+    var dom = false; try { dom = window.tcIsDomesticTrip && window.tcIsDomesticTrip(); } catch (e) {}
+    var st = $('plStart'), en = $('plEnd'); if (!bikeOn() || !dom || !st || !en || !st.value) return;
+    if (!en.value || en.value < st.value) {
+      en.value = st.value; en.dispatchEvent(new Event('input', { bubbles: true })); en.dispatchEvent(new Event('change', { bubbles: true }));
+      try { window.TripCraftV140Calendar && window.TripCraftV140Calendar.updateDisplays(); } catch (e) {}
+    }
+  }
+  document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'plStart' || (e.target.name === 'tcnTripMode' && e.target.checked))) setTimeout(bikeDayDefault, 0); }, true);
+  function setupBikeUi() {
+    var dest = document.querySelector('#planner .v59-destination .v59-topic-body'), dates = document.querySelector('#planner .v59-dates .v59-topic-body');
+    if (!dest || !dates || $('tcnTripMode')) return;
+    dest.insertAdjacentHTML('afterbegin', '<div id="tcnTripMode" class="tcn-trip-mode"><div class="tcn-trip-mode-label">' + t('מה מתכננים?', 'What are you planning?') + '</div>' +
+      '<div class="choice-grid" role="radiogroup"><label><input type="radio" name="tcnTripMode" value="trip" checked> <span class="interest-emoji">🧳</span>' + t('טיול', 'A trip') + '</label>' +
+      '<label><input type="radio" name="tcnTripMode" value="bike"> <span class="interest-emoji">🚴</span>' + t('מסלולי אופניים', 'Bike routes') + '</label></div>' +
+      '<small class="tcn-trip-mode-note">' + t('במסלולי אופניים: בוחרים אזור, תאריכים וסוג אופניים – ומקבלים מסלול רכיבה מומלץ לכל יום.', 'Bike routes: choose a region, dates and your bike – and get a recommended ride for every day.') + '</small></div>');
+    dates.insertAdjacentHTML('beforeend', '<div id="tcnBikePanel" class="tcn-bike-panel" hidden><h4>🚴 ' + t('האופניים שלכם', 'Your bikes') + '</h4>' +
+      '<div class="tcn-bike-q">' + t('סוג אופניים', 'Bike type') + '</div>' + chips('type', BIKE.type, 'mtb') +
+      '<div class="tcn-bike-q">' + t('חשמליים?', 'Electric?') + '</div>' + chips('power', BIKE.power, 'ebike') +
+      '<div class="tcn-bike-q">' + t('רמת קושי', 'Difficulty') + '</div>' + chips('level', BIKE.level, 'medium') +
+      '<div class="tcn-bike-q">' + t('כמה רוכבים ביום', 'Daily distance') + '</div>' + chips('km', BIKE.km, '40') + '</div>');
+    $('tcnTripMode').addEventListener('change', function (e) { if (e.target.name === 'tcnTripMode' && e.target.checked) setBikeMode(e.target.value === 'bike'); });
+    $('tcnBikePanel').addEventListener('change', renderBikeSummary);
+    setBikeMode(bikeOn());
+  }
+  function renderBikeSummary() {
+    var s7 = document.querySelector('#planner .planner-step[data-step="7"]'); if (!s7) return;
+    var box = $('tcnBikeSummary');
+    if (!bikeOn()) { if (box) box.remove(); return; }
+    var b = window.tcBikePrefs();
+    if (!box) { box = document.createElement('div'); box.id = 'tcnBikeSummary'; box.className = 'tcn-bike-summary'; s7.insertBefore(box, s7.firstChild); }
+    box.innerHTML = '🚴 <b>' + t('מסלולי אופניים', 'Bike routes') + ':</b> ' + esc([bikeLabel('type', b.type), bikeLabel('power', b.power), t('רמה ', 'level ') + bikeLabel('level', b.level).split(' –')[0], bikeLabel('km', b.km)].join(' · '));
+  }
+  // in bike mode the wizard skips travellers, style, interests, lodging and extras (steps 2–6)
+  (function wrapSteps() {
+    var orig = window.plannerShowStep; if (typeof orig !== 'function' || orig.__bike) return;
+    var w = function (n) {
+      if (bikeOn() && n >= 2 && n <= 6) {
+        var cur = 1; try { cur = planner.step; } catch (e) {}
+        if (n > cur) { orig(7); renderBikeSummary(); return; }
+        var dom = false; try { dom = window.tcIsDomesticTrip && window.tcIsDomesticTrip(); } catch (e) {}
+        try { plannerStep1Part = dom ? 2 : 3; } catch (e) {} // a trip in Israel has no flights part – back to the dates
+        orig(1); try { showPlannerStep1Part(dom ? 2 : 3); } catch (e) {} return;
+      }
+      var r = orig.apply(this, arguments); if (n === 7) renderBikeSummary(); return r;
+    };
+    w.__bike = true; window.plannerShowStep = w; try { plannerShowStep = w; } catch (e) {}
+  })();
+  // the bike choice is saved with the trip, so later AI edits keep planning rides
+  (function wrapData() {
+    var orig = window.plannerData; if (typeof orig !== 'function' || orig.__bike) return;
+    var w = function () { var d = orig.apply(this, arguments); try { var b = window.tcBikePrefs(); if (d && b) d.bike = b; } catch (e) {} return d; };
+    w.__bike = true; window.plannerData = w; try { plannerData = w; } catch (e) {}
+  })();
+
+
+  /* ---------- 15. Ride navigation for bike trips (V216) ----------
+   * The AI marks waypoints along the day's ride (server action bike_route); BRouter – a free cycling router on
+   * OpenStreetMap trails – turns them into the real path (km + climb). The rider gets three one-tap buttons:
+   * Waze to the start, Google Maps cycling navigation, and the GPX for OsmAnd (off-road, offline, re-routes). */
+  var BROUTER = 'https://brouter.de/brouter';
+  function bikeOfDraft(d) { var b = d && d.plannerProfile && d.plannerProfile.bike; return b && b.mode === 'bike' ? b : null; }
+  function brProfile(b) { return b.type === 'road' ? 'fastbike' : b.type === 'gravel' ? 'trekking' : 'mtb'; }
+  function compactDay(day) {
+    return { date: day.date, title: day.title, lodging: day.lodging, summary: day.summary || '', route: day.routeSummary || '',
+      stops: (day.stops || []).map(function (s) { return { time: s.time, place: s.place, what: String(s.what || '').slice(0, 700), map_query: s.mapQuery, notes: String(s.notes || '').slice(0, 300) }; }) };
+  }
+  function geocode(q) {
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); })
+      .then(function (a) { return a && a[0] ? { name: q.split(',')[0], lat: +a[0].lat, lon: +a[0].lon } : null; }).catch(function () { return null; });
+  }
+  // fallback when the AI is not reachable: the day's places from Google-Maps names, one per second (Nominatim policy)
+  function waypointsFromStops(day) {
+    var qs = (day.stops || []).map(function (s) { return s.mapQuery; }).filter(function (q, i, a) { return q && a.indexOf(q) === i && !/airport|parking lot of hotel/i.test(q); }).slice(0, 4);
+    var out = [];
+    return qs.reduce(function (p, q, i) { return p.then(function () { return new Promise(function (r) { setTimeout(r, i ? 1100 : 0); }); }).then(function () { return geocode(q); }).then(function (w) { if (w) out.push(w); }); }, Promise.resolve())
+      .then(function () { return { loop: out.length > 1, title: '', waypoints: out.length > 1 ? out.concat([out[0]]) : out }; });
+  }
+  function aiWaypoints(d, day, b) {
+    var sb = null; try { sb = tcSupabase(); } catch (e) {}
+    if (!sb || !sb.functions) return Promise.reject(new Error('NO_SB'));
+    var pp = d.plannerProfile || {};
+    return sb.functions.invoke('tripcraft-ai', { body: { action: 'bike_route', trip_id: d.tripId || null, user_id: (me() || {}).id || null, language: HE ? 'he' : 'en',
+      bike: b, region: pp.destination || pp.region || '', country: pp.country || (pp.countries || []).join(', '), day: compactDay(day) } })
+      .then(function (res) { var x = res && res.data; if (!x || !x.ok) throw new Error((x && x.error) || 'BIKE_ROUTE'); return x; });
+  }
+  // keep the waypoints that belong together (an AI point far away from the others is dropped)
+  function tidy(wps) {
+    wps = (wps || []).filter(function (w) { return isFinite(w.lat) && isFinite(w.lon); });
+    if (wps.length < 3) return wps;
+    var lat = wps.map(function (w) { return w.lat; }).sort(function (a, b) { return a - b; })[Math.floor(wps.length / 2)], lon = wps.map(function (w) { return w.lon; }).sort(function (a, b) { return a - b; })[Math.floor(wps.length / 2)];
+    return wps.filter(function (w) { return km({ lat: lat, lon: lon }, w) < 60; });
+  }
+  function brouter(wps, profile) {
+    var ll = wps.map(function (w) { return (+w.lon).toFixed(5) + ',' + (+w.lat).toFixed(5); }).join('|');
+    return fetch(BROUTER + '?lonlats=' + ll + '&profile=' + profile + '&alternativeidx=0&format=geojson').then(function (r) { return r.text(); }).then(function (txt) {
+      var j; try { j = JSON.parse(txt); } catch (e) { throw new Error(txt.slice(0, 120)); }
+      var f = j.features && j.features[0]; if (!f) throw new Error('NO_ROUTE');
+      return { coords: f.geometry.coordinates, km: (+f.properties['track-length'] || 0) / 1000, ascend: +f.properties['filtered ascend'] || 0 };
+    });
+  }
+  // a waypoint the router cannot reach (e.g. in a field) is dropped and the route is tried again
+  function routeWithRetry(wps, profile) {
+    return brouter(wps, profile).catch(function (err) {
+      var m = /(from|to|via)-position not mapped|position not mapped|not mapped/i.test(String(err && err.message));
+      if (wps.length > 2) {
+        var idx = m && /from-position/i.test(err.message) ? 1 : wps.length - 2; // drop the doubtful point
+        var next = wps.slice(); next.splice(Math.max(1, Math.min(idx, next.length - 2)), 1);
+        if (next.length >= 2) return routeWithRetry(next, profile);
+      }
+      if (profile !== 'trekking') return brouter(wps, 'trekking');
+      throw err;
+    });
+  }
+  function sample(coords, n) { var out = [], step = (coords.length - 1) / (n + 1); for (var i = 1; i <= n; i++) out.push(coords[Math.round(i * step)]); return out; }
+  function gpxOf(route, title) {
+    var x = function (v) { return String(v || '').replace(/[<&>"]/g, function (c) { return { '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TripCraft" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>' + x(title) + '</name></metadata>' +
+      route.waypoints.map(function (w) { return '<wpt lat="' + w.lat + '" lon="' + w.lon + '"><name>' + x(w.name) + '</name></wpt>'; }).join('') +
+      '<trk><name>' + x(title) + '</name><trkseg>' + route.coords.map(function (c) { return '<trkpt lat="' + c[1] + '" lon="' + c[0] + '">' + (c[2] != null ? '<ele>' + c[2] + '</ele>' : '') + '</trkpt>'; }).join('') + '</trkseg></trk></gpx>';
+  }
+  var rideCache = {};
+  function rideFor(d, i) {
+    var day = d.days[i], b = bikeOfDraft(d), key = (d.tripId || 'x') + '|' + i + '|' + day.date + '|' + day.title;
+    if (rideCache[key]) return rideCache[key];
+    var saved = day.bikeRoute && day.bikeRoute.v === 1 && day.bikeRoute.waypoints && day.bikeRoute.waypoints.length > 1 ? Promise.resolve(day.bikeRoute) : null;
+    var p = (saved || aiWaypoints(d, day, b).catch(function () { return waypointsFromStops(day); }).then(function (r) { return { v: 1, loop: !!r.loop, title: r.title || day.title, waypoints: tidy(r.waypoints) }; }))
+      .then(function (r) {
+        if (!r.waypoints || r.waypoints.length < 2) return { none: true };
+        return routeWithRetry(r.waypoints, brProfile(b)).then(function (rt) {
+          if (!saved) { day.bikeRoute = { v: 1, loop: r.loop, title: r.title, waypoints: r.waypoints, km: +rt.km.toFixed(1), ascend: Math.round(rt.ascend) }; try { if (me() && typeof window.tcSaveCurrentTrip === 'function' && d.tripId) window.tcSaveCurrentTrip(false); } catch (e) {} }
+          return { title: r.title, loop: r.loop, waypoints: r.waypoints, coords: rt.coords, km: rt.km, ascend: rt.ascend };
+        });
+      });
+    p.catch(function () { delete rideCache[key]; });
+    rideCache[key] = p; return p;
+  }
+  function rideButtons(box, route, day) {
+    var start = route.waypoints[0], end = route.loop ? route.waypoints[0] : route.waypoints[route.waypoints.length - 1];
+    var via = sample(route.coords, 8).map(function (c) { return c[1].toFixed(5) + ',' + c[0].toFixed(5); }).join('|');
+    var gmaps = 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling&dir_action=navigate&destination=' + end.lat + ',' + end.lon + '&waypoints=' + encodeURIComponent(via);
+    var waze = 'https://waze.com/ul?ll=' + start.lat + ',' + start.lon + '&navigate=yes';
+    box.innerHTML = '<div class="tcn-ride-head">🚴 <b>' + esc(route.title || day.title) + '</b><span>' + route.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(route.ascend) + t(' מ\'', ' m') + ' · ' + (route.loop ? t('מעגלי', 'loop') : t('בכיוון אחד', 'one way')) + '</span></div>' +
+      '<div class="tcn-ride-btns">' +
+      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + waze + '">🚗 ' + t('סע להתחלה', 'Drive to start') + '<small>Waze</small></a>' +
+      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmaps + '">🚴 ' + t('נווט', 'Navigate') + '<small>Google Maps</small></a>' +
+      '<button type="button" class="tcn-ride-btn tcn-ride-osmand">🧭 ' + t('ניווט שטח', 'Off-road') + '<small>OsmAnd</small></button></div>' +
+      '<p class="tcn-ride-tip">' + t('ניווט שטח: בחלון שנפתח בוחרים OsmAnd, ובאפליקציה לוחצים "נווט". הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. עובד גם בלי קליטה.', 'Off-road: choose OsmAnd in the share sheet, then tap "Navigate". It starts where you stand and re-routes if you go off track – works offline too.') +
+      ' <a href="#" class="tcn-ride-gpx">' + t('הורדת GPX', 'Download GPX') + '</a></p>';
+    var name = String(route.title || day.title || 'ride').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() + '.gpx';
+    var gpx = gpxOf(route, route.title || day.title);
+    var download = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+    box.querySelector('.tcn-ride-osmand').addEventListener('click', function () {
+      var file = null; try { file = new File([gpx], name, { type: 'application/gpx+xml' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).catch(function () {});
+      else download();
+    });
+    box.querySelector('.tcn-ride-gpx').addEventListener('click', function (e) { e.preventDefault(); download(); });
+  }
+  function rideError(box, d, i) {
+    box.innerHTML = '<div class="tcn-ride-head">🚴 ' + t('לא הצלחנו לחשב את מסלול הרכיבה כרגע.', 'Could not prepare the ride right now.') + '</div><div class="tcn-ride-btns"><button type="button" class="tcn-ride-btn tcn-ride-go">🔄 ' + t('נסו שוב', 'Try again') + '</button></div>';
+    box.querySelector('.tcn-ride-go').addEventListener('click', function () { prepareRide(box, d, i); });
+  }
+  function prepareRide(box, d, i) {
+    box.innerHTML = '<div class="tcn-ride-head">🧭 ' + t('מכין את מסלול הרכיבה על מפת השבילים…', 'Preparing the ride on the trail map…') + '</div>';
+    rideFor(d, i).then(function (r) {
+      if (r.none) { box.innerHTML = '<div class="tcn-ride-head">' + t('אין רכיבה ביום הזה.', 'No ride on this day.') + '</div>'; return; }
+      rideButtons(box, r, d.days[i]);
+    }).catch(function (e) { console.warn('ride', e); rideError(box, d, i); });
+  }
+  function rideBox(host, d, i) {
+    var box = document.createElement('div'); box.className = 'tcn-ride'; host.appendChild(box);
+    var day = d.days[i];
+    if (day.bikeRoute && day.bikeRoute.v === 1) { prepareRide(box, d, i); return; } // saved -> buttons right away
+    box.innerHTML = '<div class="tcn-ride-btns"><button type="button" class="tcn-ride-btn tcn-ride-go">🧭 ' + t('ניווט לרכיבה', 'Ride navigation') + '<small>' + t('Waze · Google Maps · OsmAnd', 'Waze · Google Maps · OsmAnd') + '</small></button></div>';
+    box.querySelector('.tcn-ride-go').addEventListener('click', function () { prepareRide(box, d, i); });
+  }
+  function applyRides() {
+    var d = draft(); if (!d || !d.days || !bikeOfDraft(d)) return;
+    [].forEach.call(document.querySelectorAll('#plannerDraftDays .day-row'), function (row, i) {
+      var host = row.querySelector('.day-main'); if (!host || !d.days[i] || host.querySelector('.tcn-ride')) return;
+      rideBox(host, d, i);
+    });
+  }
+  window.tcnRideFor = rideFor;
+
   /* ---------- boot ---------- */
   function wrapRender() {
     var orig = window.renderPlannerDraft; if (typeof orig !== 'function' || orig.__tcn) return;
-    var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); applyDayPhotos(); } catch (e) { console.warn('TCN extras', e); } return r; };
+    var w = function () { var r = orig.apply(this, arguments); try { renderTripExtras(); applyDayPhotos(); applyRides(); } catch (e) { console.warn('TCN extras', e); } return r; };
     w.__tcn = true; window.renderPlannerDraft = w; try { renderPlannerDraft = w; } catch (e) {}
   }
-  function tick() { setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); flagsToImages(document.body); }
+  function tick() { setupBikeUi(); setupHome(); guestBuildNote(); topBuildButton(); syncGuestNote(); resumeBuildAfterLogin(); fixOtpField(); authButton(); flagsToImages(document.body); }
   function boot() {
     wrapRender(); tick();
     window.addEventListener('hashchange', function () { setTimeout(tick, 120); setTimeout(tick, 900); });
@@ -475,7 +712,7 @@
     var ed = $('plannerDayStopsEditor');
     if (ed) new MutationObserver(function () { try { applyModalPhoto(); } catch (e) {} }).observe(ed, { childList: true });
     var dd = $('plannerDraftDays');
-    if (dd) new MutationObserver(function () { try { applyDayPhotos(); } catch (e) {} }).observe(dd, { childList: true });
+    if (dd) new MutationObserver(function () { try { applyDayPhotos(); applyRides(); } catch (e) {} }).observe(dd, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

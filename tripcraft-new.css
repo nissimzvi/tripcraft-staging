@@ -349,3 +349,29 @@ header .tc-logo-link img,header .logo,.tc-brand-logo{flex-shrink:0!important;min
 #planner:has(#plannerResult.show) #plannerSteps,
 #planner:has(#plannerResult.show) #plannerProgressBar,
 #planner:has(#plannerResult.show) #step1Subnav{display:none!important}
+
+/* V214: bike-route trips */
+.tcn-trip-mode{background:#f3f8fe;border:1.5px solid #cfe0f3;border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.tcn-trip-mode-label{font-weight:800;color:#0b2b4a;margin-bottom:8px}
+.tcn-trip-mode .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tcn-trip-mode-note{display:block;color:#3d5570;margin-top:8px;line-height:1.45}
+.tcn-bike-panel{margin-top:16px;padding:14px;border-radius:16px;background:#f3f8fe;border:1.5px solid #cfe0f3}
+.tcn-bike-panel h4{margin:0 0 6px;color:#0b2b4a!important}
+.tcn-bike-q{font-weight:700;color:#0b2b4a;margin:12px 0 6px}
+.tcn-bike-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tcn-bike-summary{background:#fff;border:1.5px solid #cfe0f3;border-radius:16px;padding:12px 14px;margin:0 0 12px;color:#0b2b4a;line-height:1.5}
+/* steps 2–6 are skipped in bike mode */
+body.tcn-bike-mode #planner .planner-step[data-step="2"],body.tcn-bike-mode #planner .planner-step[data-step="3"],body.tcn-bike-mode #planner .planner-step[data-step="4"],body.tcn-bike-mode #planner .planner-step[data-step="5"],body.tcn-bike-mode #planner .planner-step[data-step="6"]{display:none!important}
+
+/* V216: ride navigation (bike trips) */
+.tcn-ride{margin-top:12px;padding:12px;border-radius:16px;background:#f3f8fe;border:1.5px solid #cfe0f3;color:#0b2b4a}
+.tcn-ride-head{font-size:.95rem;line-height:1.45;margin-bottom:8px}
+.tcn-ride-head span{display:block;color:#3d5570;font-weight:600;margin-top:2px}
+.tcn-ride-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tcn-ride-btns:has(> :only-child){grid-template-columns:1fr}
+.tcn-ride-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 6px;border-radius:14px;border:1.5px solid #9fc1e6;background:#fff;color:#0b5fa5!important;font-weight:800;font-size:1rem;text-decoration:none!important;cursor:pointer;font-family:inherit}
+.tcn-ride-btn small{font-weight:600;font-size:.72rem;color:#3d5570}
+.tcn-ride-btn:active{transform:scale(.98)}
+.tcn-ride-tip{font-size:.82rem;color:#3d5570;margin:8px 0 0;line-height:1.45}
+.tcn-ride-tip a{color:#0b5fa5;font-weight:700}
+@media (max-width:380px){.tcn-ride-btns{grid-template-columns:1fr}}

@@ -429,9 +429,11 @@
       if (!d.start || !d.end) { toast(t('נא לבחור תאריך יציאה ותאריך חזרה.', 'Please choose departure and return dates.'), 'error'); openCalendar(); return false; }
       if (d.start < todayIso()) { toast(t('תאריך היציאה כבר עבר. בחרו תאריך עתידי.', 'The departure date is in the past.'), 'error'); openCalendar(); return false; }
       var a = isoDate(d.start), b = isoDate(d.end), diff = Math.round((b - a) / 86400000);
-      if (!(diff > 0)) { toast(t('תאריך החזרה חייב להיות אחרי תאריך היציאה.', 'Return must be after departure.'), 'error'); openCalendar(); return false; }
+      // V215: a bike day-ride in Israel may start and end on the same day
+      var oneDayOk = false; try { oneDayOk = !!(window.tcBikePrefs && window.tcBikePrefs()) && isDomestic(); } catch (e) {}
+      if (!(diff > 0) && !(oneDayOk && diff === 0)) { toast(t('תאריך החזרה חייב להיות אחרי תאריך היציאה.', 'Return must be after departure.'), 'error'); openCalendar(); return false; }
       if (diff + 1 > 30) { window.tcAlert(t('אפשר לתכנן עד 30 ימים בטיול אחד. לטיול ארוך יותר פצלו אותו לשני טיולים.', 'Trips are limited to 30 days. Split longer journeys into two trips.')); openCalendar(); return false; }
-      if (diff <= 1 && !softWarnAccepted.short) {
+      if (diff <= 1 && !oneDayOk && !softWarnAccepted.short) {
         window.tcConfirm(t('הטיול קצר מאוד (' + (diff + 1) + ' ימים). להמשיך?', 'This trip is very short (' + (diff + 1) + ' days). Continue?'), { okText: t('כן, להמשיך', 'Continue') })
           .then(function (ok) { if (ok) { softWarnAccepted.short = true; showPart(3); } });
         return false;
@@ -541,6 +543,7 @@
       interests: choiceLabels('interestChoices'), priorities: choiceLabels('tripPriorityChoices'), avoid: choiceLabels('avoidChoices'),
       must_see: String(d.must || '').split(/\s*,\s*/).filter(Boolean), constraints_free_text: d.free || '',
       ai_notes: aiNotesValue(),
+      bike: (function () { try { return window.tcBikePrefs ? window.tcBikePrefs() : null; } catch (e) { return null; } })(),
       lodging: {
         mode: label((document.querySelector('input[name=plLodgingMode]:checked') || {}).value || ''),
         types: choiceLabels('lodgingTypeChoices'), price_level: choiceLabels('lodgingBudgetChoices'), must_have: choiceLabels('lodgingFilterChoices'),
@@ -583,7 +586,10 @@
   var CYCLING_RULE = 'CYCLING: the traveler wants to ride bicycles. Include real cycling routes (at least one; more when the trip and the area suit it): a named, existing bike path or trail that suits this group (family-friendly and mostly flat when there are children or seniors, unless the traveler asked for sport riding). For each ride add stops in this order: (1) a real bike / e-bike rental shop near the start, with its town; (2) the ride itself – in the description give start and end points, length in km, difficulty and total climb, surface (paved / gravel / dirt), estimated riding time and where to stop on the way; map_query = the trailhead as named on Google Maps; (3) the end point or a return option. If the traveler described a specific ride in ai_notes or notes, build exactly that ride. Book ahead e-bikes in high season (start that stop\'s notes with the book-ahead prefix).';
   function strictInstructions(p) {
     var dom = false; try { dom = isDomestic(); } catch (e) {}
-    return (wantsCycling(p) ? [CYCLING_RULE] : []).concat(dom ? ['This is a DOMESTIC trip inside Israel for travelers who live in Israel: there are NO flights and NO airports. Day 1 starts from home in the morning and the last day ends back home; plan by car or the chosen transport, with realistic Israeli driving times, Shabbat/holiday opening hours and kosher-friendly options when relevant.'] : []).concat([
+    // V214: bike-route trip (saved with the trip as p.bike, or chosen now in the wizard)
+    var bike = (p && p.bike) || null;
+    var bikeRule = bike && window.tcBikeRule ? window.tcBikeRule(bike, p && (p.region || p.destination)) : '';
+    return (bikeRule ? [bikeRule] : wantsCycling(p) ? [CYCLING_RULE] : []).concat(dom ? ['This is a DOMESTIC trip inside Israel for travelers who live in Israel: there are NO flights and NO airports. Day 1 starts from home in the morning and the last day ends back home; plan by car or the chosen transport, with realistic Israeli driving times, Shabbat/holiday opening hours and kosher-friendly options when relevant.'] : []).concat([
       'Follow every user selection exactly. Do not add countries, regions or activities the user excluded.',
       'Use ONLY the transport modes listed in transport. Respect max_daily_drive, comfortable_walking, pace and day_length on every day.',
       'Every item in must_see must appear in the itinerary. Never include anything matching avoid.',
@@ -1560,7 +1566,7 @@
   }
   function boot() {
     relabelCountryChips(); observeAccount(); buildNotesCard(); resumeJobs(); setupA11y();
-    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V213'); });
+    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V216'); });
     enhanceCountrySearch(); enhanceMustField(); fixSubnav(); watchCalendar(); wireSave(); wrapInvoke(); decorateDateDisplays();
     ['plStart', 'plEnd'].forEach(function (id) { var el = $(id); if (el && !el.dataset.v170) { el.dataset.v170 = '1'; el.addEventListener('change', function () { decorateDateDisplays(); renderFlightContext(); }); } });
     try { var cur = plannerStep1Part; showPartSilently(cur); } catch (e) {}
