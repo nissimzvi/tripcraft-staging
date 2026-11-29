@@ -676,7 +676,7 @@
     box.querySelector('.tcn-ride-go').addEventListener('click', function () { prepareRide(box, d, i); });
   }
   function prepareRide(box, d, i) {
-    box.innerHTML = '<div class="tcn-ride-head">🧭 ' + t('מכין את מסלול הרכיבה על מפת השבילים…', 'Preparing the ride on the trail map…') + '</div>';
+    box.innerHTML = '<div class="tcn-ride-head">🧭 ' + t('מכין את מסלול הרכיבה על מפת השבילים… (עד חצי דקה, רק בפעם הראשונה)', 'Preparing the ride on the trail map… (up to 30 seconds, first time only)') + '</div>';
     rideFor(d, i).then(function (r) {
       if (r.none) { box.innerHTML = '<div class="tcn-ride-head">' + t('אין רכיבה ביום הזה.', 'No ride on this day.') + '</div>'; return; }
       rideButtons(box, r, d.days[i]);
