@@ -660,7 +660,7 @@
       '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + waze + '">🚗 ' + t('סע להתחלה', 'Drive to start') + '<small>Waze</small></a>' +
       '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmaps + '">🚴 ' + t('נווט', 'Navigate') + '<small>Google Maps</small></a>' +
       '<button type="button" class="tcn-ride-btn tcn-ride-osmand">🧭 ' + t('ניווט שטח', 'Off-road') + '<small>OsmAnd</small></button></div>' +
-      '<p class="tcn-ride-tip">' + t('ניווט שטח: בחלון שנפתח בוחרים OsmAnd, ובאפליקציה לוחצים "נווט". הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. עובד גם בלי קליטה.', 'Off-road: choose OsmAnd in the share sheet, then tap "Navigate". It starts where you stand and re-routes if you go off track – works offline too.') +
+      '<p class="tcn-ride-tip">' + (IOS ? t('ניווט שטח באייפון: בחלון שנפתח – "שמירה בקבצים"; ב-OsmAnd: תפריט ← המקומות שלי ← מסלולים ← ייבוא; לוחצים על המסלול ← "נווט".', 'Off-road on iPhone: Save to Files; in OsmAnd: Menu → My Places → Tracks → Import; tap the track → Navigate.') : t('ניווט שטח: בחלון שנפתח בוחרים OsmAnd, ובאפליקציה לוחצים "נווט".', 'Off-road: choose OsmAnd in the share sheet, then tap "Navigate".')) + ' ' + t('הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. עובד גם בלי קליטה.', 'It starts where you stand and re-routes if you go off track – works offline too.') +
       ' <a href="#" class="tcn-ride-gpx">' + t('הורדת GPX', 'Download GPX') + '</a></p>';
     var name = String(route.title || day.title || 'ride').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() + '.gpx';
     var gpx = gpxOf(route, route.title || day.title);
@@ -704,6 +704,7 @@
    * "From (my location) -> to, out via ..., back via ... -> home": the places are found on the map (OpenStreetMap
    * search), BRouter draws the real path on trails, the map shows it, and one tap opens navigation. */
   function toast(m, k) { try { window.tcToast && window.tcToast(m, k); } catch (e) {} }
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var RIDE_KEY = 'tcn_ride_last', RIDE_SAVED = 'tcn_ride_saved', GEO_KEY = 'tcn_geo_cache2';
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   var geoCache = ls(GEO_KEY) || {};
@@ -721,6 +722,10 @@
       if ((a && a[0]) || !cc) return a;
       return new Promise(function (r) { setTimeout(r, 1100); }).then(function () { lastGeo = Date.now(); return fetch(url('')); }).then(function (r) { return r.json(); });
     }).then(function (a) {
+      if ((!a || !a[0]) && /\d/.test(q) && !findPlace.noNum) {
+        var q2 = q.replace(/\b\d+[א-תa-z]?\b/gi, ' ').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim();
+        if (q2 && q2 !== q) { findPlace.noNum = true; return findPlace(q2, near).then(function (h) { findPlace.noNum = false; return h ? Object.assign({}, h, { q: q, approx: true }) : null; }); }
+      }
       if (!a || !a[0]) return null;
       var hit = { q: q, name: String(a[0].display_name || q).split(',').slice(0, 3).join(','), lat: +a[0].lat, lon: +a[0].lon };
       geoCache[key] = hit; ls(GEO_KEY, geoCache); return hit;
@@ -844,15 +849,17 @@
           if (!(rt.km > 0.2)) throw new Error('EMPTY_ROUTE');
           var arrow = t(' ← ', ' → '), title = (f.from || t('המיקום שלי', 'My location')) + arrow + f.to + (f.ret ? arrow + t('חזרה', 'back') : '');
           var route = { waypoints: pts, coords: rt.coords, km: rt.km, ascend: rt.ascend, loop: f.ret, title: title };
-          var oaProf = 'bicycle';
           res.innerHTML = '<div class="tcn-rp-sum"><b>🚴 ' + esc(title) + '</b><span>' + rt.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(rt.ascend) + t(' מ\'', ' m') + '</span>' +
             '<small>' + pts.map(function (p) { return esc(p.here ? t('המיקום שלי', 'My location') : p.name.split(',')[0]); }).join(t(' ← ', ' → ')) + '</small></div>' +
             '<div id="rideMap" class="tcn-rp-map"></div>' +
             '<div class="tcn-ride-btns">' +
-            '<a class="tcn-ride-btn tcn-rp-main" target="_blank" rel="noopener" href="' + osmandLink(start, to, out, oaProf) + '">🧭 ' + t('נווט', 'Navigate') + '<small>OsmAnd · ' + t('הלוך', 'out') + '</small></a>' +
-            (f.ret ? '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + osmandLink(to, start, back, oaProf) + '">🧭 ' + t('חזרה', 'Back') + '<small>OsmAnd</small></a>' : '') +
-            '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmapsLink(f.ret ? start : to, f.ret ? out.concat([to], back) : out) + '">🚴 Google Maps<small>' + t('כל המסלול', 'whole ride') + '</small></a></div>' +
-            '<div class="tcn-rp-actions"><button type="button" class="tcn-rp-link" id="rideGpx">⬇️ ' + t('קובץ GPX (המסלול המדויק)', 'GPX file (exact route)') + '</button><button type="button" class="tcn-rp-link" id="rideSave">⭐ ' + t('שמור במסלולים שלי', 'Save to my rides') + '</button></div>';
+            '<button type="button" class="tcn-ride-btn tcn-rp-main" id="rideGpx">🧭 ' + t('שלח ל-OsmAnd', 'Send to OsmAnd') + '<small>' + t('המסלול המדויק · שטח', 'exact route · off-road') + '</small></button>' +
+            '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmapsLink(f.ret ? start : to, f.ret ? out.concat([to], back) : out) + '">🚴 Google Maps<small>' + t('בלי הורדות', 'no download') + '</small></a></div>' +
+            '<ol class="tcn-rp-steps">' + (IOS ? '<li>' + t('בחלון שנפתח: <b>שמירה ב"קבצים"</b>.', 'In the sheet: <b>Save to Files</b>.') + '</li><li>' + t('ב-OsmAnd: <b>תפריט ← המקומות שלי ← מסלולים ← ייבוא</b>, ובוחרים את הקובץ.', 'In OsmAnd: <b>Menu → My Places → Tracks → Import</b>, pick the file.') + '</li>'
+              : '<li>' + t('בחלון שנפתח בוחרים <b>OsmAnd</b> (או שומרים את הקובץ ומייבאים ב-OsmAnd: תפריט ← המקומות שלי ← מסלולים ← ייבוא).', 'Choose <b>OsmAnd</b> in the sheet (or save the file and import it in OsmAnd: Menu → My Places → Tracks → Import).') + '</li>') +
+            '<li>' + t('לוחצים על המסלול ← <b>נווט</b>. הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. המסלול נשאר ב-OsmAnd לפעם הבאה.', 'Tap the track → <b>Navigate</b>. It starts where you stand and re-routes if you go off track. The track stays in OsmAnd for next time.') + '</li></ol>' +
+            (pts.some(function (p) { return p.approx; }) ? '<p class="tcn-rp-hint">📍 ' + t('מספר הבית לא נמצא במפה – הנקודה היא הרחוב: ', 'House number not on the map – the street is used: ') + esc(pts.filter(function (p) { return p.approx; }).map(function (p) { return p.q; }).join(', ')) + '</p>' : '') +
+            '<div class="tcn-rp-actions"><button type="button" class="tcn-rp-link" id="rideSave">⭐ ' + t('שמור במסלולים שלי', 'Save to my rides') + '</button></div>';
           $('rideGpx').addEventListener('click', function () { shareGpx(route, title); });
           $('rideSave').addEventListener('click', function () { var l = ls(RIDE_SAVED) || []; l.unshift({ title: title, form: f }); ls(RIDE_SAVED, l.slice(0, 20)); renderSaved(); toast(t('נשמר ✓', 'Saved ✓')); });
           return drawMap($('rideMap'), rt.coords, pts).catch(function () { $('rideMap').remove(); });
