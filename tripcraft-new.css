@@ -408,3 +408,21 @@ body.tcn-bike-mode #planner .planner-step[data-step="2"],body.tcn-bike-mode #pla
 .tcn-rp-steps{margin:10px 0 0;padding-inline-start:20px;color:#3d5570;font-size:.9rem;line-height:1.55}
 .tcn-rp-steps li{margin:4px 0}
 #ride .tcn-ride-btns{grid-template-columns:2fr 1fr}
+
+/* V218: a bike trip shows only the plan, notes, the ride and navigation */
+body.tcn-bike-trip #plannerResult > *:not(.planner-result-head):not(#plannerDraftDays):not(.tcn-bike-keep){display:none!important}
+body.tcn-bike-trip #plannerChangeQuota,body.tcn-bike-trip #plannerResult .tc-v108-result-actions,body.tcn-bike-trip #plannerResult .change-quota{display:none!important}
+body.tcn-bike-trip #plannerDraftDays .day-mini-meta,body.tcn-bike-trip #plannerDraftDays .cost-chip,body.tcn-bike-trip #plannerDraftDays .day-action,body.tcn-bike-trip #plannerDraftDays .day-route-line{display:none!important}
+body.tcn-bike-trip #plannerDraftDays .day-row{grid-template-columns:1fr!important}
+.tcn-bike-keep{margin:10px 0}
+.tcn-bike-back{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;background:#fff;border:1.5px solid #9fc1e6;color:#0b5fa5!important;font-weight:800;text-decoration:none!important;margin:6px 0}
+.tcn-bike-chips{display:inline-block;margin:8px 8px 0;padding:6px 12px;border-radius:999px;background:#f3f8fe;border:1.5px solid #cfe0f3;color:#0b2b4a;font-weight:700}
+.tcn-bike-notes{margin-top:10px;padding:12px 14px;border-radius:16px;background:#fffaf3;border:1.5px solid #f1d9b8;color:#3b2a14}
+.tcn-bike-notes p{margin:4px 0 0;white-space:pre-wrap}
+.tcn-bike-plan{list-style:none;padding:0;margin:8px 0}
+.tcn-bike-plan li{padding:8px 0;border-bottom:1px solid #e6eef7;color:#0b2b4a;line-height:1.5}
+.tcn-bike-plan li b{display:block}
+.tcn-bike-plan li span{color:#3d5570;font-size:.93rem}
+.tcn-ride-map{height:260px;border-radius:14px;margin:8px 0 10px;overflow:hidden;background:#e9f1fa}
+.tcn-ride .tcn-ride-btns{grid-template-columns:2fr 1fr 1fr}
+@media (max-width:420px){.tcn-ride .tcn-ride-btns{grid-template-columns:1fr 1fr}.tcn-ride .tcn-ride-btns .tcn-rp-main{grid-column:1/-1}}

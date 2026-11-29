@@ -507,6 +507,7 @@
     [].forEach.call(document.querySelectorAll('#tcnTripMode input'), function (x) { x.checked = (x.value === 'bike') === !!on; });
     var panel = $('tcnBikePanel'); if (panel) panel.hidden = !on;
     // the cycling interest goes with it, so the summary and the AI see it too
+    if (on) { var cb = $('countryChoices'); if (cb && !cb.querySelector('input:checked')) { var il = [].find.call(cb.querySelectorAll('input'), function (x) { return x.value === 'ישראל'; }); if (il) { il.checked = true; il.dispatchEvent(new Event('change', { bubbles: true })); } else if (window.tcAddCountry) window.tcAddCountry('ישראל'); } }
     var ci = document.querySelector('#interestChoices input[value="רכיבת אופניים"]'); if (ci && on && !ci.checked) { ci.checked = true; ci.dispatchEvent(new Event('change', { bubbles: true })); }
     renderBikeSummary();
   }
@@ -656,10 +657,11 @@
     var gmaps = 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling&dir_action=navigate&destination=' + end.lat + ',' + end.lon + '&waypoints=' + encodeURIComponent(via);
     var waze = 'https://waze.com/ul?ll=' + start.lat + ',' + start.lon + '&navigate=yes';
     box.innerHTML = '<div class="tcn-ride-head">🚴 <b>' + esc(route.title || day.title) + '</b><span>' + route.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(route.ascend) + t(' מ\'', ' m') + ' · ' + (route.loop ? t('מעגלי', 'loop') : t('בכיוון אחד', 'one way')) + '</span></div>' +
+      '<div class="tcn-ride-map"></div>' +
       '<div class="tcn-ride-btns">' +
-      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + waze + '">🚗 ' + t('סע להתחלה', 'Drive to start') + '<small>Waze</small></a>' +
-      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmaps + '">🚴 ' + t('נווט', 'Navigate') + '<small>Google Maps</small></a>' +
-      '<button type="button" class="tcn-ride-btn tcn-ride-osmand">🧭 ' + t('ניווט שטח', 'Off-road') + '<small>OsmAnd</small></button></div>' +
+      '<button type="button" class="tcn-ride-btn tcn-ride-osmand tcn-rp-main">🧭 ' + t('נווט ב-OsmAnd', 'Navigate in OsmAnd') + '<small>' + t('המסלול המדויק · שטח', 'exact route · off-road') + '</small></button>' +
+      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmaps + '">🚴 Google Maps<small>' + t('בלי הורדות', 'no download') + '</small></a>' +
+      '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + waze + '">🚗 ' + t('נסיעה להתחלה', 'Drive to start') + '<small>Waze</small></a></div>' +
       '<p class="tcn-ride-tip">' + (IOS ? t('ניווט שטח באייפון: בחלון שנפתח – "שמירה בקבצים"; ב-OsmAnd: תפריט ← המקומות שלי ← מסלולים ← ייבוא; לוחצים על המסלול ← "נווט".', 'Off-road on iPhone: Save to Files; in OsmAnd: Menu → My Places → Tracks → Import; tap the track → Navigate.') : t('ניווט שטח: בחלון שנפתח בוחרים OsmAnd, ובאפליקציה לוחצים "נווט".', 'Off-road: choose OsmAnd in the share sheet, then tap "Navigate".')) + ' ' + t('הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. עובד גם בלי קליטה.', 'It starts where you stand and re-routes if you go off track – works offline too.') +
       ' <a href="#" class="tcn-ride-gpx">' + t('הורדת GPX', 'Download GPX') + '</a></p>';
     var name = String(route.title || day.title || 'ride').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() + '.gpx';
@@ -671,6 +673,7 @@
       else download();
     });
     box.querySelector('.tcn-ride-gpx').addEventListener('click', function (e) { e.preventDefault(); download(); });
+    var mapEl = box.querySelector('.tcn-ride-map'); if (mapEl) drawMap(mapEl, route.coords, route.waypoints).catch(function () { mapEl.remove(); });
   }
   function rideError(box, d, i) {
     box.innerHTML = '<div class="tcn-ride-head">🚴 ' + t('לא הצלחנו לחשב את מסלול הרכיבה כרגע.', 'Could not prepare the ride right now.') + '</div><div class="tcn-ride-btns"><button type="button" class="tcn-ride-btn tcn-ride-go">🔄 ' + t('נסו שוב', 'Try again') + '</button></div>';
@@ -686,11 +689,33 @@
   function rideBox(host, d, i) {
     var box = document.createElement('div'); box.className = 'tcn-ride'; host.appendChild(box);
     var day = d.days[i];
-    if (day.bikeRoute && day.bikeRoute.v === 1) { prepareRide(box, d, i); return; } // saved -> buttons right away
+    if ((day.bikeRoute && day.bikeRoute.v === 1) || bikeOfDraft(d)) { prepareRide(box, d, i); return; } // a bike trip shows the ride at once
     box.innerHTML = '<div class="tcn-ride-btns"><button type="button" class="tcn-ride-btn tcn-ride-go">🧭 ' + t('ניווט לרכיבה', 'Ride navigation') + '<small>' + t('Waze · Google Maps · OsmAnd', 'Waze · Google Maps · OsmAnd') + '</small></button></div>';
     box.querySelector('.tcn-ride-go').addEventListener('click', function () { prepareRide(box, d, i); });
   }
+  function bikeTripView() {
+    var d = draft(), on = !!(d && bikeOfDraft(d)), res = $('plannerResult');
+    document.body.classList.toggle('tcn-bike-trip', on);
+    if (!res) return;
+    var keep = $('tcnBikeKeep'), back2 = $('tcnBikeBack2');
+    if (!on) { if (keep) keep.remove(); if (back2) back2.remove(); return; }
+    var pp = d.plannerProfile || {}, b = bikeOfDraft(d), notes = String(pp.aiNotes || pp.free || '').trim();
+    var html = '<a class="tcn-bike-back" href="#account">' + t('→ חזרה לחשבון שלי', '← Back to my account') + '</a>' +
+      '<div class="tcn-bike-chips">🚴 ' + esc([bikeLabel('type', b.type), bikeLabel('power', b.power), t('רמה ', 'level ') + bikeLabel('level', b.level).split(' –')[0]].join(' · ')) + '</div>' +
+      (notes ? '<div class="tcn-bike-notes"><b>📝 ' + t('ההערות שלכם', 'Your notes') + '</b><p>' + esc(notes) + '</p></div>' : '');
+    if (!keep) { keep = document.createElement('div'); keep.id = 'tcnBikeKeep'; keep.className = 'tcn-bike-keep'; var head = res.querySelector('.planner-result-head'); (head || res.firstChild) ? res.insertBefore(keep, head ? head.nextSibling : res.firstChild) : res.appendChild(keep); }
+    keep.innerHTML = html;
+    if (!back2) { back2 = document.createElement('a'); back2.id = 'tcnBikeBack2'; back2.className = 'tcn-bike-back tcn-bike-keep'; back2.href = '#account'; back2.textContent = t('→ חזרה לחשבון שלי', '← Back to my account'); res.appendChild(back2); }
+    // the plan of each day: the stops with what to do there (the ride details)
+    [].forEach.call(document.querySelectorAll('#plannerDraftDays .day-row'), function (row, i) {
+      var day = d.days[i], main = row.querySelector('.day-main'); if (!day || !main || main.querySelector('.tcn-bike-plan')) return;
+      var ul = document.createElement('ul'); ul.className = 'tcn-bike-plan';
+      ul.innerHTML = (day.stops || []).map(function (s) { return '<li><b>' + esc(s.time ? s.time + ' · ' : '') + esc(s.place || s.name || '') + '</b>' + (s.what && s.what !== s.place ? '<span>' + esc(s.what) + '</span>' : '') + '</li>'; }).join('');
+      var ride = main.querySelector('.tcn-ride'); ride ? main.insertBefore(ul, ride) : main.appendChild(ul);
+    });
+  }
   function applyRides() {
+    try { bikeTripView(); } catch (e) { console.warn('bike view', e); }
     var d = draft(); if (!d || !d.days || !bikeOfDraft(d)) return;
     [].forEach.call(document.querySelectorAll('#plannerDraftDays .day-row'), function (row, i) {
       var host = row.querySelector('.day-main'); if (!host || !d.days[i] || host.querySelector('.tcn-ride')) return;
