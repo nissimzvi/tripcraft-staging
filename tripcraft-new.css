@@ -430,3 +430,13 @@ body.tcn-bike-trip #plannerDraftDays .day-row{grid-template-columns:1fr!importan
 .leaflet-container{direction:ltr}
 .leaflet-container img,.leaflet-container .leaflet-tile{max-width:none!important;max-height:none!important}
 .leaflet-container .leaflet-tile,.leaflet-container .leaflet-marker-icon,.leaflet-container .leaflet-zoom-animated{position:absolute!important}
+.leaflet-container svg{max-width:none!important;max-height:none!important;width:auto;height:auto}
+.leaflet-container .leaflet-pane,.leaflet-container .leaflet-map-pane{position:absolute!important;left:0;top:0}
+.leaflet-container .leaflet-tile-pane{z-index:200!important}
+.leaflet-container .leaflet-overlay-pane{z-index:400!important}
+.leaflet-container .leaflet-marker-pane{z-index:600!important}
+.leaflet-container .leaflet-tooltip-pane{z-index:650!important}
+.leaflet-container .leaflet-popup-pane{z-index:700!important}
+.leaflet-container .leaflet-top,.leaflet-container .leaflet-bottom{position:absolute!important;z-index:1000}
+.leaflet-container .leaflet-top{top:0}.leaflet-container .leaflet-bottom{bottom:0}
+.leaflet-container .leaflet-left{left:0}.leaflet-container .leaflet-right{right:0}
