@@ -481,3 +481,4 @@ html[dir="ltr"] .tcn-rp-in.tcn-picked{background-position:right 12px center}
 .tcn-bike-art{width:52px;height:36px}
 .tcn-ride-pending{opacity:.85;border:1.5px dashed #16873f}
 @media (max-width:420px){.tcn-ride-card{flex-wrap:wrap}.tcn-ride-card-info{flex-basis:calc(100% - 80px)}.tcn-ride-card-btns{width:100%;justify-content:flex-end}}
+.tcn-rp-new{display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;min-height:48px;border-radius:16px!important;background:#fff!important;color:#0b5fa5!important;border:1.5px solid #9fc1e6!important;font-weight:800}

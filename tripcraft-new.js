@@ -900,7 +900,7 @@
   }
   function setupRidePage() {
     var app = $('mainApp'); if (!app || $('ride')) return;
-    var last = ls(RIDE_KEY) || {};
+    var last = {}; // a new ride always starts empty (nothing kept from the previous one)
     var vals = function (a) { return a && a.length ? a : ['']; };
     var sec = document.createElement('section'); sec.id = 'ride'; sec.className = 'panel tcn-ride-page';
     sec.innerHTML = '<div class="tcn-rp-card"><h2>🚴 ' + t('תכנון רכיבה', 'Plan a ride') + '</h2><p class="tcn-rp-lead">' + t('מאיפה יוצאים, לאן, ודרך איפה – ומקבלים מסלול שטח מוכן לניווט. מקלידים ובוחרים מקום מהרשימה.', 'Where you start, where to, and which way – and get a ride ready to navigate. Type and pick a place from the list.') + '</p>' +
@@ -992,9 +992,27 @@
       box.innerHTML = '<h3>⭐ ' + t('מסלולי האופניים שלי', 'My bike rides') + '</h3>' + rideCardsHtml(l);
     });
   }
+  // entering the ride page = a new ride from zero; only "open" of a saved ride fills the form
+  var rideOpening = false;
+  function resetRideForm() {
+    if (!$('rideFromBox')) return;
+    $('rideFromBox').innerHTML = rideRow('ride-from', '', '📍 ' + t('המיקום שלי (ברירת מחדל)', 'My location (default)'));
+    $('rideToBox').innerHTML = rideRow('ride-to', '', t('למשל: יער קדימה', 'e.g. a forest or a beach'));
+    [].forEach.call(document.querySelectorAll('#rideFromBox .tcn-rp-x, #rideToBox .tcn-rp-x'), function (x) { x.remove(); });
+    $('rideOut').innerHTML = rideRow('ride-out', '', t('למשל: תל מונד', 'e.g. a village'));
+    $('rideBack').innerHTML = rideRow('ride-back', '', t('למשל: שפיים', 'e.g. the beach'));
+    $('rideReturn').checked = true; $('rideBackWrap').hidden = false;
+    var ty = document.querySelector('#rideType input[value="mtb"]'); if (ty) ty.checked = true;
+    var res = $('rideResult'); if (res) { res.hidden = true; res.innerHTML = ''; }
+  }
+  window.addEventListener('hashchange', function () {
+    if (location.hash !== '#ride') return;
+    if (rideOpening) { rideOpening = false; return; }
+    setTimeout(resetRideForm, 0);
+  });
   function openRide(r) {
     if (!r) return;
-    if (location.hash !== '#ride') location.hash = '#ride';
+    if (location.hash !== '#ride') { rideOpening = true; location.hash = '#ride'; }
     setTimeout(function () { loadRideForm(r.form); }, 250);
   }
   window.tcnOpenRide = openRide;
@@ -1058,7 +1076,6 @@
     var unpicked = [].filter.call(document.querySelectorAll('#ride .tcn-rp-in'), function (i) { return i.value.trim() && !i.dataset.lat && !(i.closest('#rideBackWrap') && !f.ret); });
     [].forEach.call(document.querySelectorAll('#ride .tcn-rp-in'), function (i) { i.classList.toggle('tcn-need-pick', unpicked.indexOf(i) >= 0); });
     if (unpicked.length) { toast(t('בחרו כל מקום מהרשימה שנפתחת כשמקלידים.', 'Pick each place from the list that opens while typing.'), 'error'); unpicked[0].focus(); suggest(unpicked[0]); return; }
-    ls(RIDE_KEY, f);
     res.hidden = false; res.innerHTML = '<p>🧭 ' + t('מחשב מסלול על השבילים…', 'Finding the route on the trails…') + '</p>';
     res.scrollIntoView({ behavior: 'smooth', block: 'start' });
     (f.from ? Promise.resolve(f.from) : myLocation().then(function (h) { return Object.assign({}, h, { here: true }); })).catch(function () { return null; }).then(function (start) {
@@ -1088,6 +1105,8 @@
             btn.disabled = false; btn.textContent = '✓ ' + t('נשמר', 'Saved'); btn.classList.add('tcn-saved');
             $('rideSaveMsg').innerHTML = r.cloud ? t('נשמר בחשבון שלך – ב"החשבון שלי" ← לשונית "🚴 מסלולי אופניים", בכל מכשיר.', 'Saved to your account – My account → "🚴 Bike rides", on every device.')
               : t('נשמר במכשיר הזה. ', 'Saved on this device. ') + '<a href="#login">' + t('התחברו', 'Sign in') + '</a>' + t(' כדי לשמור בחשבון ולראות בכל מכשיר.', ' to keep it in your account on every device.');
+            $('rideSaveMsg').insertAdjacentHTML('beforeend', '<button type="button" class="btn tcn-rp-new" id="rideNew">➕ ' + t('תכנון רכיבה חדשה', 'Plan a new ride') + '</button>');
+            $('rideNew').addEventListener('click', function () { resetRideForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
             renderSaved();
           });
         });
