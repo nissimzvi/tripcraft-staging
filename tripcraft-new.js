@@ -957,7 +957,8 @@
   }
   window.tcnOpenRide = openRide;
   function accountRideTab() {
-    var acc = $('account'), body = $('tcAccountBody'); if (!acc || !body || !me()) return;
+    var acc = $('account'), body = $('tcAccountBody'); if (!acc || !body) return;
+    if (!me()) { ['tcnAccTabs', 'tcnAccRides', 'tcnAccCardTop'].forEach(function (id) { var x = $(id); if (x) x.remove(); }); body.hidden = false; return; }
     var tabs = $('tcnAccTabs');
     if (!tabs) {
       tabs = document.createElement('div'); tabs.id = 'tcnAccTabs'; tabs.className = 'tcn-acc-tabs'; tabs.setAttribute('role', 'tablist');
@@ -970,6 +971,10 @@
         var d = e.target.closest('[data-ride-del]'); if (d) { var r = panel._list[+d.dataset.rideDel]; if (r && window.confirm(t('למחוק את המסלול "' + r.title + '"?', 'Delete "' + r.title + '"?'))) deleteRide(r).then(paintAccRides); }
       });
     }
+    // my details + sign out stay at the top, above both tabs
+    var liftCard = function () { var c = body.querySelector('.account-card'); if (!c) return; var old = $('tcnAccCardTop'); if (old) old.remove(); c.id = 'tcnAccCardTop'; tabs.parentNode.insertBefore(c, tabs); };
+    liftCard();
+    if (!body._tcnCardObs) { body._tcnCardObs = new MutationObserver(liftCard); body._tcnCardObs.observe(body, { childList: true }); }
     if (ss('tcn_acc_tab') === 'rides') showAccTab('rides');
   }
   window.tcnAfterAccountPaint = function () { var pn = $('tcnAccRides'); if (pn && !pn.hidden) paintAccRides(); };
