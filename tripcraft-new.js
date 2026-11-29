@@ -576,7 +576,7 @@
    * Waze to the start, Google Maps cycling navigation, and the GPX for OsmAnd (off-road, offline, re-routes). */
   var BROUTER = 'https://brouter.de/brouter';
   function bikeOfDraft(d) { var b = d && d.plannerProfile && d.plannerProfile.bike; return b && b.mode === 'bike' ? b : null; }
-  function brProfile(b) { return b.type === 'road' ? 'fastbike' : b.type === 'gravel' ? 'trekking' : 'mtb'; }
+  function brProfile(b) { return b.type === 'road' ? 'road' : b.type === 'gravel' ? 'gravel' : 'mtb'; }
   function compactDay(day) {
     return { date: day.date, title: day.title, lodging: day.lodging, summary: day.summary || '', route: day.routeSummary || '',
       stops: (day.stops || []).map(function (s) { return { time: s.time, place: s.place, what: String(s.what || '').slice(0, 700), map_query: s.mapQuery, notes: String(s.notes || '').slice(0, 300) }; }) };
@@ -607,25 +607,67 @@
     var lat = wps.map(function (w) { return w.lat; }).sort(function (a, b) { return a - b; })[Math.floor(wps.length / 2)], lon = wps.map(function (w) { return w.lon; }).sort(function (a, b) { return a - b; })[Math.floor(wps.length / 2)];
     return wps.filter(function (w) { return km({ lat: lat, lon: lon }, w) < 60; });
   }
+  /* off-road first: a mountain bike rides dirt tracks and paths wherever they exist, paved roads only to connect;
+   * gravel prefers dirt a bit less; a road bike stays on paved roads (BRouter "fastbike"). The two dirt profiles are
+   * uploaded once to BRouter (custom profile) and reused for a few hours. */
+  var DIRT_BRF = "# TripCraft \"dirt first\" profile for mountain bikes: unpaved tracks and paths are cheap,\n# paved roads are expensive (the busier, the more), motorways / trunk roads / steps are not used.\n---context:global\nassign validForBikes 1\nassign processUnusedTags 0\nassign turnInstructionMode 1\nassign downhillcost 0\nassign downhillcutoff 1.5\nassign uphillcost 0\nassign uphillcutoff 1.5\n\n---context:way\nassign ispaved = surface=paved|asphalt|concrete|paving_stones|sett|cobblestone|metal|wood|stone\nassign isunpaved = surface=unpaved|dirt|ground|gravel|compacted|fine_gravel|earth|grass|sand|mud|pebblestone|rock|grass_paver|clay\nassign istrack = highway=track|path|bridleway\nassign bikeok = bicycle=yes|designated|permissive\nassign nobike = or bicycle=no|private|dismount and access=no|private|agricultural|delivery not bikeok\nassign badoneway = if reversedirection=yes then oneway=yes|true|1 else oneway=-1\nassign onewaypenalty = if and badoneway not oneway:bicycle=no then 10000 else 0\nassign basecost =\n  switch nobike 10000\n  switch highway=motorway|motorway_link|trunk|trunk_link 10000\n  switch highway=steps|construction|proposed|platform 10000\n  switch isunpaved 1.0\n  switch istrack ( switch ispaved 2.2 1.1 )\n  switch highway=cycleway ( switch ispaved 1.9 1.1 )\n  switch highway=footway|pedestrian|living_street ( switch ispaved 3.0 1.3 )\n  switch highway=residential|service|unclassified|road 3.5\n  switch highway=tertiary|tertiary_link 6\n  switch highway=secondary|secondary_link 9\n  switch highway=primary|primary_link 14\n  10000\nassign costfactor = add basecost onewaypenalty\nassign turncost = 0\nassign initialcost = 0\n\n---context:node\nassign initialcost = 0\n";
+  var DIRT_LEVELS = { mtb: [10, 16, 25, 40, 4, 6], gravel: [6, 10, 15, 25, 3, 4] };
+  function dirtProfileText(kind) {
+    var v = DIRT_LEVELS[kind] || DIRT_LEVELS.mtb;
+    return DIRT_BRF.replace('switch istrack ( switch ispaved 2.2 1.1 )', 'switch istrack ( switch ispaved ' + v[4] + ' 1.1 )')
+      .replace('switch highway=footway|pedestrian|living_street ( switch ispaved 3.0 1.3 )', 'switch highway=footway|pedestrian|living_street ( switch ispaved ' + v[5] + ' 1.3 )')
+      .replace('switch highway=residential|service|unclassified|road 3.5', 'switch highway=residential|service|unclassified|road ' + v[0])
+      .replace('switch highway=tertiary|tertiary_link 6', 'switch highway=tertiary|tertiary_link ' + v[1])
+      .replace('switch highway=secondary|secondary_link 9', 'switch highway=secondary|secondary_link ' + v[2])
+      .replace('switch highway=primary|primary_link 14', 'switch highway=primary|primary_link ' + v[3]);
+  }
+  var profileJobs = {};
+  function profileFor(kind, fresh) {
+    if (kind === 'road' || kind === 'fastbike') return Promise.resolve('fastbike');
+    if (kind !== 'mtb' && kind !== 'gravel') return Promise.resolve(kind); // a BRouter profile name
+    var key = 'tcn_brf_' + kind + '_v1', saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    if (!fresh && saved && saved.id && Date.now() - saved.at < 6 * 3600 * 1000) return Promise.resolve(saved.id);
+    if (!fresh && profileJobs[kind]) return profileJobs[kind];
+    profileJobs[kind] = fetch(BROUTER + '/profile', { method: 'POST', body: dirtProfileText(kind) }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.profileid || j.error) throw new Error((j && j.error) || 'PROFILE');
+      try { localStorage.setItem(key, JSON.stringify({ id: j.profileid, at: Date.now() })); } catch (e) {}
+      return j.profileid;
+    }).catch(function () { delete profileJobs[kind]; return kind === 'gravel' ? 'trekking' : 'mtb'; }); // the standard profiles if the upload fails
+    return profileJobs[kind];
+  }
+  // how much of the route is on dirt (unpaved surface, tracks, paths)
+  function dirtShare(props) {
+    try {
+      var m = props.messages, h = m[0], iD = h.indexOf('Distance'), iT = h.indexOf('WayTags'), tot = 0, dirt = 0;
+      m.slice(1).forEach(function (r) { var d = +r[iD] || 0, w = String(r[iT] || ''); tot += d; if (/surface=(unpaved|dirt|ground|gravel|compacted|fine_gravel|sand|earth|grass|mud|pebblestone|rock|clay)|highway=(track|path|bridleway)|tracktype=/.test(w) && !/surface=(asphalt|paved|concrete|paving_stones|sett)/.test(w)) dirt += d; });
+      return tot ? Math.round(100 * dirt / tot) : null;
+    } catch (e) { return null; }
+  }
   function brouter(wps, profile) {
     var ll = wps.map(function (w) { return (+w.lon).toFixed(5) + ',' + (+w.lat).toFixed(5); }).join('|');
     return fetch(BROUTER + '?lonlats=' + ll + '&profile=' + profile + '&alternativeidx=0&format=geojson').then(function (r) { return r.text(); }).then(function (txt) {
-      var j; try { j = JSON.parse(txt); } catch (e) { throw new Error(txt.slice(0, 120)); }
+      var j; try { j = JSON.parse(txt); } catch (e) { throw new Error(txt.slice(0, 160)); }
       var f = j.features && j.features[0]; if (!f) throw new Error('NO_ROUTE');
-      return { coords: f.geometry.coordinates, km: (+f.properties['track-length'] || 0) / 1000, ascend: +f.properties['filtered ascend'] || 0 };
+      return { coords: f.geometry.coordinates, km: (+f.properties['track-length'] || 0) / 1000, ascend: +f.properties['filtered ascend'] || 0, dirt: dirtShare(f.properties) };
     });
   }
-  // a waypoint the router cannot reach (e.g. in a field) is dropped and the route is tried again
-  function routeWithRetry(wps, profile) {
-    return brouter(wps, profile).catch(function (err) {
-      var m = /(from|to|via)-position not mapped|position not mapped|not mapped/i.test(String(err && err.message));
-      if (wps.length > 2) {
-        var idx = m && /from-position/i.test(err.message) ? 1 : wps.length - 2; // drop the doubtful point
-        var next = wps.slice(); next.splice(Math.max(1, Math.min(idx, next.length - 2)), 1);
-        if (next.length >= 2) return routeWithRetry(next, profile);
-      }
-      if (profile !== 'trekking') return brouter(wps, 'trekking');
-      throw err;
+  // kind: mtb / gravel / road (or a BRouter profile name). A waypoint the router cannot reach (e.g. in a field)
+  // is dropped and the route is tried again; an expired custom profile is uploaded again.
+  function routeWithRetry(wps, kind, again) {
+    return profileFor(kind, again === 'profile').then(function (profile) {
+      return brouter(wps, profile).catch(function (err) {
+        var msg = String(err && err.message);
+        if (/profile/i.test(msg) && again !== 'profile' && /^custom_/.test(profile)) return routeWithRetry(wps, kind, 'profile');
+        var m = /not mapped/i.test(msg);
+        if (wps.length > 2) {
+          var idx = m && /from-position/i.test(msg) ? 1 : wps.length - 2; // drop the doubtful point
+          var next = wps.slice(); next.splice(Math.max(1, Math.min(idx, next.length - 2)), 1);
+          if (next.length >= 2) return routeWithRetry(next, kind, again);
+        }
+        if (profile !== 'trekking') return brouter(wps, 'trekking');
+        throw err;
+      });
     });
   }
   function sample(coords, n) { var out = [], step = (coords.length - 1) / (n + 1); for (var i = 1; i <= n; i++) out.push(coords[Math.round(i * step)]); return out; }
@@ -645,7 +687,7 @@
         if (!r.waypoints || r.waypoints.length < 2) return { none: true };
         return routeWithRetry(r.waypoints, brProfile(b)).then(function (rt) {
           if (!saved) { day.bikeRoute = { v: 1, loop: r.loop, title: r.title, waypoints: r.waypoints, km: +rt.km.toFixed(1), ascend: Math.round(rt.ascend) }; try { if (me() && typeof window.tcSaveCurrentTrip === 'function' && d.tripId) window.tcSaveCurrentTrip(false); } catch (e) {} }
-          return { title: r.title, loop: r.loop, waypoints: r.waypoints, coords: rt.coords, km: rt.km, ascend: rt.ascend };
+          return { title: r.title, loop: r.loop, waypoints: r.waypoints, coords: rt.coords, km: rt.km, ascend: rt.ascend, dirt: rt.dirt };
         });
       });
     p.catch(function () { delete rideCache[key]; });
@@ -656,7 +698,7 @@
     var mids = route.waypoints.slice(1, route.loop ? -1 : -1);
     var gmaps = gmapsLink(end, mids.length > 8 ? mids.filter(function (w, i) { return i % Math.ceil(mids.length / 8) === 0; }) : mids, start);
     var waze = 'https://waze.com/ul?ll=' + start.lat + ',' + start.lon + '&navigate=yes';
-    box.innerHTML = '<div class="tcn-ride-head">🚴 <b>' + esc(route.title || day.title) + '</b><span>' + route.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(route.ascend) + t(' מ\'', ' m') + ' · ' + (route.loop ? t('מעגלי', 'loop') : t('בכיוון אחד', 'one way')) + '</span></div>' +
+    box.innerHTML = '<div class="tcn-ride-head">🚴 <b>' + esc(route.title || day.title) + '</b><span>' + route.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(route.ascend) + t(' מ\'', ' m') + (route.dirt != null ? ' · 🟫 ' + route.dirt + t('% עפר', '% dirt') : '') + ' · ' + (route.loop ? t('מעגלי', 'loop') : t('בכיוון אחד', 'one way')) + '</span></div>' +
       '<div class="tcn-ride-map"></div>' +
       '<div class="tcn-ride-btns">' +
       '<button type="button" class="tcn-ride-btn tcn-ride-osmand tcn-rp-main">🧭 ' + t('נווט ב-OsmAnd', 'Navigate in OsmAnd') + '<small>' + t('המסלול המדויק · שטח', 'exact route · off-road') + '</small></button>' +
@@ -1023,13 +1065,13 @@
       if (!start) { res.innerHTML = '<p>⚠️ ' + t('לא הצלחנו לקבל את המיקום שלך. אשרו גישה למיקום, או בחרו מקום ב"מאיפה".', 'Could not get your location. Allow location access, or choose a place in "From".') + '</p>'; return; }
       var out = f.out, to = f.to, back = f.ret ? f.back : [];
       var pts = [start].concat(out, [to], f.ret ? back.concat([start]) : []);
-      var profile = f.type === 'road' ? 'fastbike' : f.type === 'gravel' ? 'trekking' : 'mtb';
+      var profile = f.type === 'road' ? 'road' : f.type === 'gravel' ? 'gravel' : 'mtb';
       return routeWithRetry(pts, profile).then(function (rt) {
         if (!(rt.km > 0.2)) throw new Error('EMPTY_ROUTE');
         var label = function (p) { return p.here ? t('המיקום שלי', 'My location') : String(p.q || p.name).split(',')[0]; };
         var arrow = t(' ← ', ' → '), title = label(start) + arrow + label(to) + (f.ret ? arrow + t('חזרה', 'back') : '');
         var route = { waypoints: pts, coords: rt.coords, km: rt.km, ascend: rt.ascend, loop: f.ret, title: title };
-        res.innerHTML = '<div class="tcn-rp-sum"><b>🚴 ' + esc(title) + '</b><span>' + rt.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(rt.ascend) + t(' מ\'', ' m') + '</span>' +
+        res.innerHTML = '<div class="tcn-rp-sum"><b>🚴 ' + esc(title) + '</b><span>' + rt.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(rt.ascend) + t(' מ\'', ' m') + (rt.dirt != null ? ' · 🟫 ' + rt.dirt + t('% דרך עפר', '% dirt') : '') + '</span>' +
           '<small>' + pts.map(label).map(esc).join(arrow) + '</small></div>' +
           '<div id="rideMap" class="tcn-rp-map"></div>' +
           '<div class="tcn-ride-btns">' +
