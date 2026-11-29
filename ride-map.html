@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>TripCraft – מפת מסלול</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>html,body,#m{margin:0;height:100%;width:100%;background:#e9f1fa}.leaflet-tooltip{font:13px system-ui,sans-serif;direction:rtl}</style>
+</head><body><div id="m"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* TripCraft ride map: the page that holds it sends {line:[[lat,lon]...], marks:[[lat,lon,name]...]} by postMessage. */
+(function () {
+  var map = L.map('m', { zoomControl: true, attributionControl: true }).setView([32.1, 34.9], 9);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  var layer = L.layerGroup().addTo(map);
+  function draw(d) {
+    layer.clearLayers();
+    if (!d || !d.line || !d.line.length) return;
+    var pl = L.polyline(d.line, { color: '#e8562a', weight: 5, opacity: .95 }).addTo(layer);
+    (d.marks || []).forEach(function (p, i) { L.circleMarker([p[0], p[1]], { radius: i ? 6 : 8, color: '#0b5fa5', fillColor: i ? '#fff' : '#0b5fa5', fillOpacity: 1, weight: 3 }).addTo(layer).bindTooltip(String(p[2] || '')); });
+    map.invalidateSize(); map.fitBounds(pl.getBounds(), { padding: [16, 16] });
+  }
+  window.addEventListener('message', function (e) { if (e.origin !== location.origin) return; if (e.data && e.data.tcRideMap) draw(e.data.tcRideMap); });
+  window.addEventListener('resize', function () { map.invalidateSize(); });
+  try { parent.postMessage({ tcRideMapReady: true }, location.origin); } catch (e) {}
+})();
+</script>
+</body></html>

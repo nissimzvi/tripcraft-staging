@@ -653,8 +653,8 @@
   }
   function rideButtons(box, route, day) {
     var start = route.waypoints[0], end = route.loop ? route.waypoints[0] : route.waypoints[route.waypoints.length - 1];
-    var via = sample(route.coords, 8).map(function (c) { return c[1].toFixed(5) + ',' + c[0].toFixed(5); }).join('|');
-    var gmaps = 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling&dir_action=navigate&destination=' + end.lat + ',' + end.lon + '&waypoints=' + encodeURIComponent(via);
+    var mids = route.waypoints.slice(1, route.loop ? -1 : -1);
+    var gmaps = gmapsLink(end, mids.length > 8 ? mids.filter(function (w, i) { return i % Math.ceil(mids.length / 8) === 0; }) : mids, start);
     var waze = 'https://waze.com/ul?ll=' + start.lat + ',' + start.lon + '&navigate=yes';
     box.innerHTML = '<div class="tcn-ride-head">🚴 <b>' + esc(route.title || day.title) + '</b><span>' + route.km.toFixed(1) + t(' ק"מ', ' km') + ' · ' + t('טיפוס ', 'climb ') + Math.round(route.ascend) + t(' מ\'', ' m') + ' · ' + (route.loop ? t('מעגלי', 'loop') : t('בכיוון אחד', 'one way')) + '</span></div>' +
       '<div class="tcn-ride-map"></div>' +
@@ -772,24 +772,21 @@
     });
     return leafletP;
   }
-  // the map lives in its own little page (iframe), so the site's styles can never shift the route off the map
+  // the map lives in its own page on this site (ride-map.html), so the site's styles can never shift the route,
+  // and the map tiles always get a proper address (an inline frame without one is refused by the map server on iPhone)
   function drawMap(el, coords, pts) {
     var step = Math.max(1, Math.ceil(coords.length / 1500)), line = [];
     for (var i = 0; i < coords.length; i += step) line.push([+coords[i][1].toFixed(5), +coords[i][0].toFixed(5)]);
     var last = coords[coords.length - 1]; if (last) line.push([+last[1].toFixed(5), +last[0].toFixed(5)]);
-    var marks = (pts || []).map(function (p) { return [+p.lat.toFixed(5), +p.lon.toFixed(5), String(p.here ? t('המיקום שלי', 'My location') : (p.name || '')).split(',')[0]]; });
-    var doc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">' +
-      '<style>html,body,#m{margin:0;height:100%;width:100%;background:#e9f1fa}.leaflet-tooltip{font:13px system-ui,sans-serif;direction:rtl}</style></head><body><div id="m"></div>' +
-      '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script><script>' +
-      'var L1=' + JSON.stringify(line) + ',P=' + JSON.stringify(marks) + ';' +
-      'var map=L.map("m",{zoomControl:true,attributionControl:true});' +
-      'L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap"}).addTo(map);' +
-      'var pl=L.polyline(L1,{color:"#e8562a",weight:5,opacity:.95}).addTo(map);' +
-      'P.forEach(function(p,i){L.circleMarker([p[0],p[1]],{radius:i?6:8,color:"#0b5fa5",fillColor:i?"#fff":"#0b5fa5",fillOpacity:1,weight:3}).addTo(map).bindTooltip(p[2]);});' +
-      'map.fitBounds(pl.getBounds(),{padding:[16,16]});<\/script></body></html>';
+    var marks = (pts || []).map(function (p) { return [+(+p.lat).toFixed(5), +(+p.lon).toFixed(5), String(p.here ? t('המיקום שלי', 'My location') : (p.q || p.name || '')).split(',')[0]]; });
+    var data = { line: line, marks: marks };
     el.innerHTML = '';
-    var fr = document.createElement('iframe'); fr.className = 'tcn-map-frame'; fr.title = t('מפת המסלול', 'Route map'); fr.setAttribute('loading', 'lazy'); fr.srcdoc = doc;
+    var fr = document.createElement('iframe'); fr.className = 'tcn-map-frame'; fr.title = t('מפת המסלול', 'Route map');
+    var send = function () { try { fr.contentWindow.postMessage({ tcRideMap: data }, location.origin); } catch (e) {} };
+    var onMsg = function (e) { if (e.source === fr.contentWindow && e.data && e.data.tcRideMapReady) send(); };
+    window.addEventListener('message', onMsg);
+    fr.addEventListener('load', function () { setTimeout(send, 50); });
+    fr.src = 'ride-map.html?v=1';
     el.appendChild(fr);
     return Promise.resolve(fr);
   }
@@ -798,9 +795,11 @@
     var f = function (p) { return p.lat.toFixed(5) + ',' + p.lon.toFixed(5); };
     return 'https://osmand.net/map/?' + (start && !start.here ? 'start=' + f(start) + '&' : '') + 'finish=' + f(finish) + (via && via.length ? '&via=' + via.map(f).join(';') : '') + '&type=osmand&profile=' + (profile || 'bicycle') + '#13/' + f(finish).replace(',', '/');
   }
-  function gmapsLink(finish, via) {
-    var f = function (p) { return p.lat.toFixed(5) + ',' + p.lon.toFixed(5); };
-    return 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling&dir_action=navigate&destination=' + f(finish) + (via && via.length ? '&waypoints=' + encodeURIComponent(via.map(f).join('|')) : '');
+  // origin = the chosen start (empty = where I am now); waypoints = the places the rider chose (max 8)
+  function gmapsLink(finish, via, origin) {
+    var f = function (p) { return (+p.lat).toFixed(5) + ',' + (+p.lon).toFixed(5); };
+    via = (via || []).slice(0, 8);
+    return 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling' + (origin && !origin.here ? '&origin=' + f(origin) : '&dir_action=navigate') + '&destination=' + f(finish) + (via.length ? '&waypoints=' + encodeURIComponent(via.map(f).join('|')) : '');
   }
   function shareGpx(route, title) {
     var name = String(title || 'ride').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() + '.gpx', gpx = gpxOf(route, title), file = null;
@@ -933,7 +932,7 @@
           '<div id="rideMap" class="tcn-rp-map"></div>' +
           '<div class="tcn-ride-btns">' +
           '<button type="button" class="tcn-ride-btn tcn-rp-main" id="rideGpx">🧭 ' + t('שלח ל-OsmAnd', 'Send to OsmAnd') + '<small>' + t('המסלול המדויק · שטח', 'exact route · off-road') + '</small></button>' +
-          '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmapsLink(f.ret ? start : to, f.ret ? out.concat([to], back) : out) + '">🚴 Google Maps<small>' + t('בלי הורדות', 'no download') + '</small></a></div>' +
+          '<a class="tcn-ride-btn" target="_blank" rel="noopener" href="' + gmapsLink(f.ret ? start : to, f.ret ? out.concat([to], back) : out, start) + '">🚴 Google Maps<small>' + t('בלי הורדות', 'no download') + '</small></a></div>' +
           '<ol class="tcn-rp-steps">' + (IOS ? '<li>' + t('בחלון שנפתח: <b>שמירה ב"קבצים"</b>.', 'In the sheet: <b>Save to Files</b>.') + '</li><li>' + t('ב-OsmAnd: <b>תפריט ← המקומות שלי ← מסלולים ← ייבוא</b>, ובוחרים את הקובץ.', 'In OsmAnd: <b>Menu → My Places → Tracks → Import</b>, pick the file.') + '</li>'
             : '<li>' + t('בחלון שנפתח בוחרים <b>OsmAnd</b> (או שומרים את הקובץ ומייבאים ב-OsmAnd: תפריט ← המקומות שלי ← מסלולים ← ייבוא).', 'Choose <b>OsmAnd</b> in the sheet (or save the file and import it in OsmAnd: Menu → My Places → Tracks → Import).') + '</li>') +
           '<li>' + t('לוחצים על המסלול ← <b>נווט</b>. הניווט מתחיל מהמקום שבו אתם עומדים ומתקן לבד אם סוטים. המסלול נשאר ב-OsmAnd לפעם הבאה.', 'Tap the track → <b>Navigate</b>. It starts where you stand and re-routes if you go off track. The track stays in OsmAnd for next time.') + '</li></ol>' +
