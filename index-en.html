@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Secular+One&display=swap">
 <link rel="stylesheet" href="tripcraft-v160.css?v=160">
 <link rel="stylesheet" href="tripcraft-v170.css?v=200">
-<link rel="stylesheet" href="tripcraft-new.css?v=223">
+<link rel="stylesheet" href="tripcraft-new.css?v=225">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -350,7 +350,7 @@
  </article>
  </div>
 </section>
-</main><footer><span>© 2026 TripCraft · V219</span><span class="footer-links"><a href="#legal" data-he="פרטיות" data-en="Privacy">פרטיות</a><a href="#legal" data-he="תקנון" data-en="Terms">תקנון</a><a href="#legal" data-he="נגישות" data-en="Accessibility">נגישות</a></span></footer></div><div id="tcA11yPanel" class="a11y-panel" role="dialog" aria-label="אפשרויות נגישות"><h3 data-he="נגישות" data-en="Accessibility">נגישות</h3><div class="a11y-grid"><button class="btn soft" type="button" id="tcTextPlus" data-he="הגדל טקסט" data-en="Larger Text">הגדל טקסט</button><button class="btn soft" type="button" id="tcContrast" data-he="ניגודיות" data-en="Contrast">ניגודיות</button><button class="btn soft" type="button" id="tcUnderline" data-he="הדגש קישורים" data-en="Underline Links">הדגש קישורים</button><button class="btn soft" type="button" id="tcA11yReset" data-he="איפוס" data-en="Reset">איפוס</button></div><div style="margin-top:10px"><a href="#legal" data-he="הצהרת נגישות מלאה" data-en="Full accessibility statement">הצהרת נגישות מלאה</a></div></div>
+</main><footer><span>© 2026 TripCraft · V221</span><span class="footer-links"><a href="#legal" data-he="פרטיות" data-en="Privacy">פרטיות</a><a href="#legal" data-he="תקנון" data-en="Terms">תקנון</a><a href="#legal" data-he="נגישות" data-en="Accessibility">נגישות</a></span></footer></div><div id="tcA11yPanel" class="a11y-panel" role="dialog" aria-label="אפשרויות נגישות"><h3 data-he="נגישות" data-en="Accessibility">נגישות</h3><div class="a11y-grid"><button class="btn soft" type="button" id="tcTextPlus" data-he="הגדל טקסט" data-en="Larger Text">הגדל טקסט</button><button class="btn soft" type="button" id="tcContrast" data-he="ניגודיות" data-en="Contrast">ניגודיות</button><button class="btn soft" type="button" id="tcUnderline" data-he="הדגש קישורים" data-en="Underline Links">הדגש קישורים</button><button class="btn soft" type="button" id="tcA11yReset" data-he="איפוס" data-en="Reset">איפוס</button></div><div style="margin-top:10px"><a href="#legal" data-he="הצהרת נגישות מלאה" data-en="Full accessibility statement">הצהרת נגישות מלאה</a></div></div>
 
 
 <div id="tcCalendarModal" class="tc-calendar-modal" aria-hidden="true">
@@ -1380,7 +1380,7 @@ document.querySelectorAll('.ac-picked-note').forEach(x=>x.remove());document.que
    }catch(e){console.error('V163 verified save failed',e);t.status='pending';t.buildStatus='save-failed';const box=document.getElementById('tcTripSavedNotice');if(box)box.style.display='none';let b=document.getElementById('tcV163RetrySave');if(!b){b=document.createElement('div');b.id='tcV163RetrySave';b.className='warn';b.style.margin='14px 0';b.innerHTML='<strong>הטיול נבנה אך עדיין לא נשמר.</strong><div style="margin-top:6px">הטיול נשאר פתוח ולא יאבד.</div><div class="cta" style="margin-top:10px"><button class="btn green" type="button">נסה לשמור שוב</button></div>';document.getElementById('plannerResult')?.prepend(b);b.querySelector('button')?.addEventListener('click',()=>window.tcSaveCurrentTrip(true));}return false;}
  };
  const oldFetch=window.tcFetchCloudTrips;
- window.tcFetchCloudTrips=async function(){const arr=await oldFetch?.()||[];const clean=arr.filter(x=>!String(x.tripId||'').startsWith('TC-PREFLIGHT-')&&READY(x.tripDraft?.status)&&READY(x.tripDraft?.buildStatus));try{tcCloudTripsCache=clean;}catch(e){}return clean;};
+ window.tcFetchCloudTrips=async function(){const arr=await oldFetch?.()||[];const clean=arr.filter(x=>!String(x.tripId||'').startsWith('TC-PREFLIGHT-')&&x.tripDraft?.kind!=='ride'&&READY(x.tripDraft?.status)&&READY(x.tripDraft?.buildStatus));try{tcCloudTripsCache=clean;}catch(e){}return clean;};
  window.tcStartCleanTrip=(function(orig){return function(){try{planner.draft=null;planner.currentTripId=null;planner.step=1;plannerStep1Part=1;localStorage.removeItem('tripcraft_planner_draft_v57');['plTripName','plCountries','plCountryOther','plCountrySearch','plDestination','plArrivalAirport','plDepartureAirport','plArrivalTime','plDepartureTime','plStart','plEnd','plMust','plFree','plExistingLodging'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});document.querySelectorAll('#countryChoices input,#interestChoices input,#tripPriorityChoices input,#avoidChoices input,#transportChoices input').forEach(x=>x.checked=false);const car=document.querySelector('#transportChoices input[value="car"]');if(car)car.checked=true;const couple=document.querySelector('#groupChoices input[value="זוג"]');document.querySelectorAll('#groupChoices input').forEach(x=>x.checked=false);if(couple)couple.checked=true;document.getElementById('plannerResult')?.classList.remove('show');document.getElementById('plannerShareBox')?.style.setProperty('display','none');document.getElementById('tcTripSavedNotice')?.style.setProperty('display','none');document.getElementById('tcV163RetrySave')?.remove();plannerShowStep(1);showPlannerStep1Part(1);location.hash='#planner';}catch(e){console.error(e);orig?.();}}})(window.tcStartCleanTrip);
  const oldProgress=window.runTripBuildProgress||runTripBuildProgress;
  window.runTripBuildProgress=runTripBuildProgress=async function(){const o=document.getElementById('tripBuildOverlay'),b=document.getElementById('tripBuildBar'),p=document.getElementById('tripBuildPct'),s=document.getElementById('tripBuildStatus');if(!o||!b||!p||!s)return;o.classList.add('show');o.setAttribute('aria-hidden','false');for(const [v,m] of [[8,'מנתחים את ההעדפות שלכם'],[22,'מתאימים את הקצב'],[40,'בונים חלוקת ימים'],[58,'בודקים מרחקים'],[72,'מתאימים לינות'],[84,'מכינים מסלול'],[90,'ממתינים לשמירה ואימות']]){b.style.width=v+'%';p.textContent=v+'%';s.textContent=m;await new Promise(r=>setTimeout(r,180));}};
@@ -1409,8 +1409,8 @@ document.querySelectorAll('.ac-picked-note').forEach(x=>x.remove());document.que
 </nav>
 <!-- V170: review before production deployment -->
 <script src="tripcraft-v160.js?v=214"></script>
-<script src="tripcraft-v170.js?v=221"></script>
-<script src="tripcraft-new.js?v=234"></script>
+<script src="tripcraft-v170.js?v=223"></script>
+<script src="tripcraft-new.js?v=236"></script>
 <script src="tripcraft-i18n-en.js?v=213"></script>
 <script src="tripcraft-analytics.js?v=160"></script>
 </body></html>

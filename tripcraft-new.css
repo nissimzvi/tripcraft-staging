@@ -463,3 +463,21 @@ body.tcn-bike-trip #plannerDraftDays .day-row{grid-template-columns:1fr!importan
 .tcn-rp-in.tcn-picked{border-color:#16873f!important;background:#f3fbf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 9.5l4 4 8-9' fill='none' stroke='%2316873f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;background-position:left 12px center}
 html[dir="ltr"] .tcn-rp-in.tcn-picked{background-position:right 12px center}
 .tcn-rp-in.tcn-need-pick{border-color:#c2410c!important;background:#fff5f0}
+/* V220: save ride + account tab "bike rides" */
+.tcn-rp-save{display:flex;align-items:center;justify-content:center;width:100%;margin-top:14px;min-height:52px;font-size:1.08rem;font-weight:800;border-radius:16px!important;background:linear-gradient(135deg,#16873f,#0f6b31)!important;color:#fff!important;border:0;text-decoration:none!important}
+.tcn-rp-save.tcn-saved{background:#e9f7ee!important;color:#0f6b31!important;border:1.5px solid #16873f}
+.tcn-acc-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.tcn-acc-tabs button{flex:1;min-height:48px;border-radius:14px;border:1.5px solid #9fc1e6;background:#fff;color:#0b5fa5;font-weight:800;font-size:1rem;font-family:inherit;cursor:pointer}
+.tcn-acc-tabs button[aria-selected="true"]{background:#0b5fa5;color:#fff;border-color:#0b5fa5}
+.tcn-acc-rides{margin-bottom:10px}
+.tcn-ride-card{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:0 6px 18px rgba(0,0,0,.12);color:#0b2b4a}
+.tcn-ride-card-info{flex:1;min-width:0}
+.tcn-ride-card-info b{display:block;overflow:hidden;text-overflow:ellipsis}
+.tcn-ride-card-info small{display:block;color:#5a6f86;margin-top:2px}
+.tcn-ride-card-btns{display:flex;gap:6px;flex-shrink:0}
+.tcn-ride-card-btns .tc-btn{min-height:40px;padding:6px 14px}
+/* V221: bike cards – a bicycle drawing instead of the boarding pass */
+.tcn-ride-card-art{flex-shrink:0;width:64px;height:48px;border-radius:12px;background:#e9f7ee;color:#16873f;display:flex;align-items:center;justify-content:center}
+.tcn-bike-art{width:52px;height:36px}
+.tcn-ride-pending{opacity:.85;border:1.5px dashed #16873f}
+@media (max-width:420px){.tcn-ride-card{flex-wrap:wrap}.tcn-ride-card-info{flex-basis:calc(100% - 80px)}.tcn-ride-card-btns{width:100%;justify-content:flex-end}}

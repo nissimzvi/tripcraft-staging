@@ -1052,7 +1052,7 @@
     return sb.from('trips').select('id,name,destination,start_date,end_date,draft,updated_at').eq('user_id', u.id).order('updated_at', { ascending: false })
       .then(function (r) {
         if (r.error) throw r.error;
-        return (r.data || []).filter(function (x) { var st = String(((x.draft || {}).status) || '').toLowerCase(), bs = String(((x.draft || {}).buildStatus) || '').toLowerCase(); return String(x.id).indexOf('TC-PREFLIGHT-') !== 0 && st !== 'building' && st !== 'pending' && bs !== 'building'; })
+        return (r.data || []).filter(function (x) { var st = String(((x.draft || {}).status) || '').toLowerCase(), bs = String(((x.draft || {}).buildStatus) || '').toLowerCase(); return String(x.id).indexOf('TC-PREFLIGHT-') !== 0 && !(x.draft && x.draft.kind === 'ride') && st !== 'building' && st !== 'pending' && bs !== 'building'; })
           .map(function (x) { return { tripId: x.id, tripName: x.name, destination: x.destination, start: x.start_date, end: x.end_date, tripDraft: x.draft, updated_at: x.updated_at }; });
       }).catch(function (e) { console.warn('V170 trips load failed', e); return null; });
   }
@@ -1060,6 +1060,10 @@
   function paintAccount(box, trips) {
     if (trips === null) return; // keep whatever the older renderer showed
     lastTrips = trips;
+    // V221: bike trips live in their own tab ("🚴 מסלולי אופניים"), trips abroad / in Israel stay here
+    var isBike = function (pr) { return !!(pr && pr.bike && pr.bike.mode === 'bike'); };
+    window.tcAccountBikeTrips = trips.filter(function (p) { return isBike((p.tripDraft || {}).plannerProfile); });
+    trips = trips.filter(function (p) { return !isBike((p.tripDraft || {}).plannerProfile); });
     var list = box.querySelector('.tc-trip-list');
     var html = trips.length ? trips.map(function (p) {
       var dr = p.tripDraft || {}, days = (dr.days || []).length, url = tripUrl(p.tripId), country = (dr.plannerProfile || {}).country || dr.country || '';
@@ -1070,7 +1074,9 @@
         '<button type="button" class="tc-btn tc-btn-soft" data-acc-copy="' + esc(url) + '">🔗 ' + t('העתק קישור', 'Copy link') + '</button>' +
         '<button type="button" class="tc-btn tc-btn-ghost tc-danger-text" data-acc-del="' + esc(p.tripId) + '" data-name="' + esc(p.tripName || '') + '">🗑 ' + t('מחק', 'Delete') + '</button></div></article>';
     }).join('') : '<div class="tc-empty">' + t('עוד אין טיולים בחשבון. בואו נבנה את הראשון!', 'No trips yet. Let’s build your first one!') + '</div>';
-    var pending = jobsGet().map(function (j) {
+    var allJobs = jobsGet(), bikeJobs = allJobs.filter(function (j) { return isBike(j.profile); });
+    window.tcAccountBikeJobs = bikeJobs;
+    var pending = allJobs.filter(function (j) { return !isBike(j.profile); }).map(function (j) {
       var sec = Math.round((Date.now() - j.startedAt) / 1000), pct = j.state === 'failed' ? 100 : Math.min(95, Math.round(100 * (1 - Math.exp(-sec / 40))));
       var prof = j.profile || {}, country = (prof.countries && prof.countries[0]) || prof.country || '';
       return '<article class="tc-trip-card tc-trip-pending' + (j.state === 'failed' ? ' tc-trip-failed' : '') + '" data-job="' + esc(j.id) + '"><div class="tc-trip-art">' + flag(countryIso(country) || 'UN') + '</div><div class="tc-trip-info"><h3>' + esc(j.name) + '</h3>' +
@@ -1084,6 +1090,7 @@
     var old = box.querySelectorAll('.tc-v141-account-trip'); old.forEach(function (o) { o.remove(); });
     if (!list) { list = document.createElement('div'); list.className = 'tc-trip-list'; box.appendChild(list); }
     list.innerHTML = html;
+    try { window.tcnAfterAccountPaint && window.tcnAfterAccountPaint(); } catch (e) {}
   }
   try { tcRenderAccount = window.tcRenderAccount; } catch (e) {}
   function openTrip(id) {
@@ -1566,7 +1573,7 @@
   }
   function boot() {
     relabelCountryChips(); observeAccount(); buildNotesCard(); resumeJobs(); setupA11y();
-    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V219'); });
+    document.querySelectorAll('footer *').forEach(function (el) { if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /V1\d\d/.test(el.textContent)) el.textContent = el.textContent.replace(/V\d{3}/, 'V221'); });
     enhanceCountrySearch(); enhanceMustField(); fixSubnav(); watchCalendar(); wireSave(); wrapInvoke(); decorateDateDisplays();
     ['plStart', 'plEnd'].forEach(function (id) { var el = $(id); if (el && !el.dataset.v170) { el.dataset.v170 = '1'; el.addEventListener('change', function () { decorateDateDisplays(); renderFlightContext(); }); } });
     try { var cur = plannerStep1Part; showPartSilently(cur); } catch (e) {}
