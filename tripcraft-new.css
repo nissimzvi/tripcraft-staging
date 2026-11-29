@@ -440,3 +440,26 @@ body.tcn-bike-trip #plannerDraftDays .day-row{grid-template-columns:1fr!importan
 .leaflet-container .leaflet-top,.leaflet-container .leaflet-bottom{position:absolute!important;z-index:1000}
 .leaflet-container .leaflet-top{top:0}.leaflet-container .leaflet-bottom{bottom:0}
 .leaflet-container .leaflet-left{left:0}.leaflet-container .leaflet-right{right:0}
+/* V219: map in its own frame; smaller navigation buttons */
+.tcn-map-frame{width:100%;height:100%;border:0;display:block}
+.tcn-rp-map,.tcn-ride-map{height:300px}
+.tcn-ride-btn{min-height:44px!important;font-size:.92rem!important;padding:6px 8px!important;border-radius:12px!important}
+.tcn-ride-btn small{font-size:.68rem!important}
+#ride .tcn-ride-btns,.tcn-ride .tcn-ride-btns{grid-template-columns:1fr 1fr!important}
+.tcn-ride .tcn-ride-btns .tcn-rp-main{grid-column:auto!important}
+@media (max-width:420px){.tcn-ride .tcn-ride-btns{grid-template-columns:1fr 1fr!important}.tcn-ride .tcn-ride-btns > :last-child:nth-child(3){grid-column:1/-1}}
+/* home: the bike-ride button in its own bright green, right under "build a trip" */
+#home .tcn-ride-home{display:flex;width:100%;box-sizing:border-box;margin:0;min-height:56px;padding:12px 20px;border-radius:999px;background:linear-gradient(135deg,#16873f,#0f6b31)!important;color:#fff!important;font-weight:800;font-size:1.08rem;border:0;box-shadow:0 8px 22px rgba(10,90,40,.35);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#home .tcn-ride-home:hover{filter:brightness(1.06)}
+/* V219: place suggestions */
+.tcn-ac{position:relative;flex:1;display:flex}
+.tcn-ac .tcn-rp-in{width:100%}
+.tcn-ac-list{position:absolute;top:calc(100% + 4px);inset-inline:0;z-index:50;background:#fff;border:1.5px solid #cfe0f3;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:300px;overflow:auto}
+.tcn-ac-item{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #eef3f9;padding:10px 14px;font-family:inherit;color:#0b2b4a;cursor:pointer}
+.tcn-ac-item:hover,.tcn-ac-item:focus{background:#f3f8fe}
+.tcn-ac-item b{display:block;font-size:.98rem}
+.tcn-ac-item small{display:block;color:#5a6f86;font-size:.8rem}
+.tcn-ac-empty{padding:10px 14px;color:#5a6f86;font-size:.9rem}
+.tcn-rp-in.tcn-picked{border-color:#16873f!important;background:#f3fbf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 9.5l4 4 8-9' fill='none' stroke='%2316873f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;background-position:left 12px center}
+html[dir="ltr"] .tcn-rp-in.tcn-picked{background-position:right 12px center}
+.tcn-rp-in.tcn-need-pick{border-color:#c2410c!important;background:#fff5f0}
